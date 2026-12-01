@@ -333,6 +333,7 @@ const SCREENS = {
   guided:  { n: 9, title: "Guided tours", render: Guided },
   booking: { n: 9, title: "Your booking", render: Booking },
   summary: { n: 10, title: "Route summary", render: Summary },
+  contact: { n: 0, title: "Contact & support", render: ContactPage },
 };
 
 function router() {
@@ -344,7 +345,7 @@ function router() {
   document.body.classList.toggle("test-mode", !!S.settings.testMode);
   document.body.dataset.screen = SCREENS[name] ? name : "home";
   document.body.dataset.arg = arg ? "1" : "";
-  $$("#siteNav [data-nav]").forEach(a => a.classList.toggle("is-on", a.dataset.nav === (name === "recs" || name === "select" ? "quiz" : name === "booking" ? "guided" : name)));
+  $$("#siteNav [data-nav]").forEach(a => a.classList.toggle("is-on", a.dataset.nav === (name === "recs" || name === "select" || name === "mode" ? "quiz" : name === "booking" ? "guided" : name === "summary" || name === "place" ? "map" : name)));
   $("#topbar").classList.toggle("is-hidden", scr.bar === false);
   $("#backBtn").classList.toggle("is-hidden", scr.back === false);
   $("#screenTag").textContent = `Screen ${scr.n}`;
@@ -374,57 +375,84 @@ window.addEventListener("offline", () => toast("📴 You are offline — saved p
 window.addEventListener("online", () => toast("🌐 Back online"));
 
 /* =========================================================
-   Screen 1 — Homepage (+ tester panel)
+   Screen 1 — Homepage (website: tours, guide, how it works, reviews, contact)
    ========================================================= */
 function Home(v) {
   const active = S.route.length > 0;
   const done = S.route.filter(id => S.visited[id]).length;
   const tm = S.settings.testMode;
   v.innerHTML = `
-    <section class="hero">
+    <section class="hero hero--simple">
       <div class="hero__shapes"><i></i><i></i><i></i></div>
-      <div class="hero__kicker">Self-guided · Guided · AR</div>
-      <h1>Astana AR Tour</h1>
-      <p class="hero__lead">Explore the capital on your own schedule or with a guide: a personal route, an interactive map and an AR quest with points.</p>
-      <div class="hero__dialog">
-        <div class="bubble"><b>You</b>Tell us how much time you have and what you like.</div>
-        <div class="bubble"><b>We</b>Build a safe, walkable route — with transport, a lunch break and warm-up stops indoors.</div>
+      <div class="hero__kicker">Astana · guided & self-guided tours</div>
+      <h1>Discover Astana your way</h1>
+      <p class="hero__lead">Book a guided walking tour, or explore on your own with a ready route, an interactive map and AR stories at every landmark.</p>
+      <div class="hero__cta">
+        <a class="btn btn--white" href="#/guided">Book a guided tour</a>
+        <a class="btn btn--outline-white" href="#/quiz">Explore on my own</a>
       </div>
+      ${active ? `<a class="hero__resume" href="#/map">▶ Continue my tour · ${done} of ${S.route.length} stops visited</a>` : ""}
     </section>
-    <div class="feature-grid">
-      <div class="feature"><div class="ic">🧭</div><b>Your route</b><span>3–4 h, auto-built</span></div>
-      <div class="feature"><div class="ic">🗺️</div><b>Live map</b><span>${LANDMARKS.length} landmarks</span></div>
-      <div class="feature"><div class="ic">📷</div><b>AR quests</b><span>Earn points</span></div>
-    </div>
-    <div class="pad stack" style="padding-top:22px">
+    <div class="page">
       ${!storageOK ? `<div class="alert alert--warn"><span class="ic">⚠️</span><div>This browser blocks local storage (private mode?). Progress will be lost when you close the page.</div></div>` : ""}
-      ${active ? `<button class="btn btn--block" id="cont">Continue my tour · ${done}/${S.route.length} visited</button>` : ""}
-      ${S.bookings.length ? `<button class="btn btn--block btn--ghost" id="myb">My bookings (${S.bookings.length})</button>` : ""}
-      <button class="btn btn--block ${active ? "btn--ghost" : ""}" id="start">Start Tour →</button>
-      ${active ? `<button class="btn btn--block btn--outline btn--sm" id="reset">Reset progress</button>` : ""}
-
-      <details class="faq tester" ${tm ? "open" : ""}>
-        <summary>🧪 Tester mode ${tm ? "· ON" : ""}</summary>
-        <p>For Sales / QA / pilot rehearsal: location and compass are simulated, so recognition, navigation and booking can be tested anywhere. Test bookings are marked TEST.</p>
-        <label class="check-row"><input type="checkbox" id="tmode" ${tm ? "checked" : ""}><span>Enable tester mode</span></label>
-        <div class="field" style="margin-top:8px"><label>Simulate</label>
-          <select id="tsim" ${tm ? "" : "disabled"}>${Object.entries(SIMS).map(([k, t]) => `<option value="${k}" ${S.settings.sim === k ? "selected" : ""}>${t}</option>`).join("")}</select>
+      <section class="section">
+        <div class="section-head"><h2>Our tours</h2><a href="#/guided">Compare all tours →</a></div>
+        <div class="pkg-grid">${PACKAGES.map(tourTeaser).join("")}</div>
+      </section>
+      <section class="section">
+        <h2>Your guide</h2>
+        ${guideCard()}
+      </section>
+      <section class="section">
+        <h2>How it works</h2>
+        <div class="steps">
+          <div class="step"><span class="step__n">1</span><b>Choose</b><p>Book a guided tour, or answer 3 short questions to get your own route.</p></div>
+          <div class="step"><span class="step__n">2</span><b>Go</b><p>Follow the map. It shows the next stop, walking time and lunch places nearby.</p></div>
+          <div class="step"><span class="step__n">3</span><b>Scan & learn</b><p>At each landmark tap <b>AR scan</b> to unlock its story and a quick quiz for points.</p></div>
         </div>
-      </details>
-      <p class="small muted" style="text-align:center">Build ${APP_VERSION} · progress is saved on this device</p>
+      </section>
+      <section class="section">${reviewsBlock()}</section>
+      <section class="section" id="contact">${contactBlock()}</section>
+      ${tm ? `
+      <details class="faq tester" open>
+        <summary>🧪 Tester mode · ON</summary>
+        <p>For Sales / QA: location and compass are simulated, so recognition, navigation and booking can be tested anywhere. Test bookings are marked TEST.</p>
+        <label class="check-row"><input type="checkbox" id="tmode" checked><span>Tester mode</span></label>
+        <div class="field" style="margin-top:8px"><label for="tsim">Simulate</label>
+          <select id="tsim">${Object.entries(SIMS).map(([k, t]) => `<option value="${k}" ${S.settings.sim === k ? "selected" : ""}>${t}</option>`).join("")}</select>
+        </div>
+      </details>` : ""}
+      <footer class="site-footer">
+        <span>© Astana AR Tour · Build ${APP_VERSION}</span>
+        <span><a href="#/contact">Contact & support</a> · Emergency <a href="tel:112">112</a>${active ? ` · <button class="linklike" id="reset">Reset my progress</button>` : ""}</span>
+      </footer>
     </div>`;
-  $("#start", v).onclick = () => go("#/mode");
-  if (active) {
-    $("#cont", v).onclick = () => go("#/map");
-    $("#reset", v).onclick = () => {
-      if (!confirm("Reset your route and points? Bookings are kept.")) return;
-      const keep = { bookings: S.bookings, settings: S.settings };
-      S = { ...freshState(), ...keep }; save(); router();
-    };
+  $$("[data-tour]", v).forEach(b => b.onclick = () => go(`#/guided/${b.dataset.tour}`));
+  const rs = $("#reset", v);
+  if (rs) rs.onclick = () => {
+    if (!confirm("Reset your route and points? Bookings are kept.")) return;
+    const keep = { bookings: S.bookings, settings: S.settings };
+    S = { ...freshState(), ...keep }; save(); router();
+  };
+  if (tm) {
+    $("#tmode", v).onchange = (e) => { S.settings.testMode = e.target.checked; save(); router(); };
+    $("#tsim", v).onchange = (e) => { S.settings.sim = e.target.value; save(); toast(`Simulation: ${SIMS[e.target.value]}`); };
   }
-  const mb = $("#myb", v); if (mb) mb.onclick = () => go("#/guided");
-  $("#tmode", v).onchange = (e) => { S.settings.testMode = e.target.checked; save(); router(); };
-  $("#tsim", v).onchange = (e) => { S.settings.sim = e.target.value; save(); toast(`Simulation: ${SIMS[e.target.value]}`); };
+}
+
+function ContactPage(v) {
+  v.innerHTML = `
+    <div class="page">
+      <section class="section" style="margin-top:0">${contactBlock()}</section>
+      <section class="section">
+        <h2>Frequently asked questions</h2>
+        ${HANDBOOK.faq.map(([q, a]) => `<details class="faq"><summary>${q}</summary><p>${a}</p></details>`).join("")}
+      </section>
+      <section class="section">
+        <h2>Emergency numbers (Kazakhstan)</h2>
+        <div class="sos-grid">${HANDBOOK.emergency.map(([n, t]) => `<a class="sos" href="tel:${n}"><b>${n}</b><span>${t}</span></a>`).join("")}</div>
+      </section>
+    </div>`;
 }
 
 /* =========================================================
@@ -536,36 +564,80 @@ function Recs(v) {
   });
   $("#custom", v).onclick = () => go("#/select");
 }
-const initials = (n) => n.split(" ").map(s => s[0]).join("");
-function pkgCard(p, best, warn, guided) {
-  const stops = p.timeline.filter(t => t.type === "stop").map(t => LM[t.id].name.replace(/ \(.*\)/, ""));
-  const grad = { p1: "linear-gradient(135deg,#3b1fd4,#7b6cff)", p2: "linear-gradient(135deg,#0e7490,#22d3ee)", p3: "linear-gradient(135deg,#92400e,#f59e0b)" }[p.id];
+const initials = (n) => n.split(" ").map(s => s[0]).join("").slice(0, 2);
+const TOUR_GRAD = { p1: "linear-gradient(135deg,#3b1fd4,#7b6cff)", p2: "linear-gradient(135deg,#0e7490,#22d3ee)", p3: "linear-gradient(135deg,#92400e,#f59e0b)" };
+const priceText = (p) => p.price ? `${p.price.toLocaleString("en-US")} ₸ per person` : "Price on request";
+const tourStops = (p) => p.timeline.filter(t => t.type === "stop").map(t => LM[t.id].name.replace(/ \(.*\)/, ""));
+
+/* Card for one tour (home page, tours page) */
+function tourTeaser(p) {
   return `
     <div class="pkg-card">
-      <div class="pkg-card__top" style="background:${grad}">
+      <div class="pkg-card__top" style="background:${TOUR_GRAD[p.id]}">
+        <span class="chip">${p.theme}</span><h3>${p.title}</h3>
+      </div>
+      <div class="pkg-card__body">
+        <div class="facts-row"><span>⏱ ${p.duration}</span><span>🕙 Starts ${p.startTimes[0]}</span><span>👥 ${p.groupSize}</span></div>
+        <ul class="ticks">${p.highlights.slice(0, 3).map(h => `<li>${h}</li>`).join("")}</ul>
+        <div class="price-row"><b>${priceText(p)}</b>${p.noMondays ? `<span class="chip badge-warn">No Mondays</span>` : ""}</div>
+        <button class="btn btn--block" data-tour="${p.id}">View details & book</button>
+      </div>
+    </div>`;
+}
+/* Ready route card for the self-guided flow (Screen 4) */
+function pkgCard(p, best, warn) {
+  const stops = tourStops(p);
+  return `
+    <div class="pkg-card">
+      <div class="pkg-card__top" style="background:${TOUR_GRAD[p.id]}">
         ${best ? `<span class="best-tag">${best}</span>` : ""}
         <span class="chip">${p.theme}</span><h3>${p.title}</h3>
       </div>
       <div class="pkg-card__body">
-        <p class="small">${p.desc}</p>
-        <div class="pkg-meta">
-          <div><b>${p.duration}</b>Duration</div>
-          <div><b>${stops.length} stops</b>${p.area}</div>
-          <div><b>${p.transport.split(",")[0]}</b>Transport</div>
-        </div>
-        ${guided ? `
-          <div class="guide" style="margin-bottom:12px">
-            <div class="avatar" style="background:${p.guide.color}">${initials(p.guide.name)}</div>
-            <div style="flex:1"><b>${p.guide.name}</b><span>Your guide · ${p.guide.lang}</span></div>
-            <div style="text-align:right"><b style="font-size:14px">${p.price ? p.price + " ₸" : "Price: TBD"}</b><span class="small muted" style="display:block">from Finance</span></div>
-          </div>
-          <div class="chips" style="margin-bottom:12px">${p.startTimes.map(t => `<span class="chip">🕙 ${t}</span>`).join("")}${p.noMondays ? `<span class="chip badge-warn">No Mondays</span>` : ""}</div>` : `
-          <p class="small muted" style="margin-bottom:12px">${stops.join(" → ")}</p>`}
+        <div class="facts-row"><span>⏱ ${p.duration}</span><span>📍 ${stops.length} stops</span><span>🚶 ${p.transport.split(",")[0]}</span></div>
+        <p class="small muted" style="margin-bottom:12px">${stops.join(" → ")}</p>
         ${warn ? `<p class="small" style="color:var(--warn);margin-bottom:10px">⚠️ ${warn}</p>` : ""}
-        ${guided === "noBtn" ? "" : guided ? `<button class="btn btn--block" data-open="${p.id}">View tour & book</button>`
-                 : `<button class="btn btn--block btn--ghost" data-use="${p.id}">Use this route</button>`}
+        <button class="btn btn--block btn--ghost" data-use="${p.id}">Use this route</button>
       </div>
     </div>`;
+}
+function guideCard(compact) {
+  const g = GUIDE;
+  return `
+    <div class="guide-card ${compact ? "guide-card--compact" : ""}">
+      <div class="avatar avatar--lg" style="background:${g.color}">${g.initials}</div>
+      <div>
+        <b class="guide-card__name">${g.name}</b>
+        <div class="muted small">${g.role} · leads all our guided tours</div>
+        <div class="chips" style="margin:8px 0">${g.languages.map(l => `<span class="chip">🗣 ${l}</span>`).join("")}</div>
+        ${compact ? "" : `<p class="small"><b>Experience:</b> ${g.experience}.</p><p class="small"><b>Background:</b> ${g.background}</p>`}
+      </div>
+    </div>`;
+}
+function reviewsBlock() {
+  const sample = REVIEWS.some(r => r.sample);
+  return `
+    <h2>Reviews</h2>
+    ${sample ? `<p class="small muted" style="margin:4px 0 12px">Example reviews — they will be replaced with feedback from pilot tour guests.</p>` : ""}
+    <div class="review-grid">${REVIEWS.map(r => `
+      <figure class="review">
+        <div class="review__stars" aria-label="${r.stars} out of 5 stars">${"★".repeat(r.stars)}${"☆".repeat(5 - r.stars)} <span>${r.stars}/5</span></div>
+        <blockquote>“${esc(r.text)}”</blockquote>
+        <figcaption>${esc(r.name)} · ${esc(r.tour)}</figcaption>
+      </figure>`).join("")}</div>`;
+}
+function contactBlock() {
+  const c = CONTACT;
+  return `
+    <h2>Contact & support</h2>
+    <p class="small" style="margin:4px 0 12px">Questions about a tour or a booking? We answer ${c.hours.charAt(0).toLowerCase() + c.hours.slice(1)}.</p>
+    <div class="contact-grid">
+      <a class="contact-item" href="tel:${c.phone.replace(/\s/g, "")}"><span class="ic">📞</span><span><small>Phone</small><b>${c.phone}</b></span></a>
+      <a class="contact-item" href="https://wa.me/${c.whatsapp}" target="_blank" rel="noopener"><span class="ic">💬</span><span><small>WhatsApp</small><b>${c.phone}</b></span></a>
+      <a class="contact-item" href="mailto:${c.email}"><span class="ic">✉️</span><span><small>Email</small><b>${c.email}</b></span></a>
+      <div class="contact-item"><span class="ic">🕒</span><span><small>Support hours</small><b>${c.hours}</b></span></div>
+    </div>
+    <p class="small muted" style="margin-top:10px">On tour day your guide's number is on your booking. Emergency: <a href="tel:112"><b>112</b></a>.${c.demo ? " · Demo contact details for the pilot." : ""}</p>`;
 }
 function startTour(tour, ids) {
   // A different tour (mode or package) starts a fresh quest run; editing places keeps progress.
@@ -722,7 +794,7 @@ function RouteMap(v) {
         <div class="chips">${chips(l, 2)}${badges(l)}</div>
         <div class="tl-actions">
           <button class="btn btn--sm btn--ghost" data-card="${l.id}">Details</button>
-          <button class="btn btn--sm" data-ar="${l.id}">📷 AR</button>
+          <button class="btn btn--sm" data-ar="${l.id}">📷 AR scan</button>
           ${vis ? `<button class="btn btn--sm btn--ok" disabled>✓ Visited</button>` : `<button class="btn btn--sm btn--outline" data-visit="${l.id}">Mark visited</button>`}
         </div>
         ${it.next && plan.pkg ? `<div class="leg">➡️ ${it.next}</div>` : ""}
@@ -731,7 +803,8 @@ function RouteMap(v) {
 
   v.innerHTML = `<div id="routeRoot">
     <div class="map-wrap"><div id="routeMap" class="map map--tall"></div>
-      <button class="map-fab" id="locate" title="Show my location">◎</button>
+      <button class="map-fab" id="locate">◎ My location</button>
+      <div class="map-legend"><span><i style="background:var(--ok)"></i>Visited</span><span><i style="background:var(--warn)"></i>Next</span><span><i style="background:var(--brand)"></i>Planned</span></div>
     </div>
     <div class="progress">
       <div class="progress__row"><span><b>${done}/${S.route.length}</b> stops visited</span><span>${S.route.length - done} remaining · ${km(plan.totalKm)}</span></div>
@@ -741,10 +814,13 @@ function RouteMap(v) {
       ${nxt ? `<div class="nav-card" id="navCard"></div>` : ""}
       ${!storageOK ? `<div class="alert alert--warn"><span class="ic">⚠️</span><div>Progress can't be saved in this browser (private mode?). Keep this tab open.</div></div>` : ""}
       ${guided ? `<div class="alert alert--info"><span class="ic">🧑‍🏫</span><div><b>${plan.pkg.guide.name}</b> leads the route and tells the stories. Use the app for AR scans and mini-tasks (${POINTS.quest} ★ each).</div></div>` : ""}
-      ${plan.pkg && !guided ? `<div class="alert alert--info"><span class="ic">🧭</span><div>Ready-made route: <b>${plan.pkg.title}</b> (${plan.pkg.duration}). Stops follow the predefined order.</div></div>` : ""}
-      ${cold ? `<div class="alert alert--cold"><span class="ic">❄️</span><div><b>Cold season in Astana.</b> ${indoorOnRoute.length ? `Warm-up stops on your route: ${indoorOnRoute.join(", ")}.` : "No indoor stop on this route — consider adding the National Museum, Nur-Alem or Mega Silk Way."}${plan.pkg?.coldSwap ? ` Cold-day swap: ${plan.pkg.coldSwap}` : ""}</div></div>` : ""}
+      <details class="tips"><summary>💡 Tips for today</summary><ul>
+        ${plan.pkg && !guided ? `<li>Ready-made route: <b>${plan.pkg.title}</b> (${plan.pkg.duration}). Stops follow a fixed order.</li>` : ""}
+        ${cold ? `<li>❄️ Cold season: ${indoorOnRoute.length ? `warm up at ${indoorOnRoute.join(", ")}.` : "add an indoor stop such as the National Museum, Nur-Alem or Mega Silk Way."}${plan.pkg?.coldSwap ? ` ${plan.pkg.coldSwap}` : ""}</li>` : ""}
+        <li>🚸 Cross only at marked crossings or underpasses.</li>
+        <li>📞 Need help? <a href="#/contact">Contact support</a> · Emergency <a href="tel:112">112</a></li>
+      </ul></details>
       ${overBudget ? `<div class="alert alert--warn"><span class="ic">⏳</span><div>This route takes about ${Math.round((plan.endMin - START_MIN) / 60 * 10) / 10} h — longer than your time. Remove a stop or change transport.</div></div>` : ""}
-      <div class="alert alert--warn"><span class="ic">🚸</span><div>Cross only at marked crossings or underpasses. No quest task is ever placed on a road.</div></div>
       <div class="section-title" style="margin-top:8px">${plan.pkg ? "Predefined route" : "Your generated route"} · start 10:00${plan.endMin ? ` · end ~${fmt(plan.endMin)}` : ""}</div>
       <div class="timeline">${tl}</div>
       <div class="btn-row">
@@ -926,7 +1002,7 @@ function AR(v, id) {
       <video id="cam" playsinline muted autoplay style="display:none"></video>
       <div class="ar-fallback" id="fallback" style="${heroBg(l)}">${l.emoji}</div>
       <div class="ar-top">
-        <button class="icon-btn" id="close" aria-label="Close">✕</button>
+        <button class="icon-btn icon-btn--text" id="close">✕ Close</button>
         <b>${l.name}</b><span class="ar-mode" id="arMode">Starting camera…</span>
       </div>
       <div class="ar-banner" id="camBanner" hidden></div>
@@ -1133,56 +1209,104 @@ const statusChip = (b) => b.status === "cancelled" ? `<span class="chip badge-wa
 function Guided(v, pid) {
   if (!pid) {
     const mine = [...S.bookings].reverse();
+    const row = (label, fn) => `<tr><th scope="row">${label}</th>${PACKAGES.map(p => `<td>${fn(p)}</td>`).join("")}</tr>`;
     v.innerHTML = `
-      <div class="pad">
-        ${mine.length ? `<div class="section-title" style="margin-top:0">My bookings</div>
+      <div class="page">
+        ${mine.length ? `<section class="section" style="margin-top:0"><h2>My bookings</h2>
           <div class="grid-list">${mine.map(b => `<button class="place-row" data-ref="${b.ref}">
             <div class="thumb" style="background:#efecff">🎫</div>
-            <div class="place-row__body"><b>${PK[b.packageId].title}</b><div class="meta">${b.ref} · ${b.date} · ${b.time} · ${b.people} pax</div>
-            <div class="chips">${statusChip(b)}${b.test ? `<span class="chip">TEST</span>` : ""}</div></div><span class="muted">›</span></button>`).join("")}</div>
-          <div class="section-title">Book a guided tour</div>` : ""}
-        <p class="small" style="margin-bottom:12px">Ready-made guided tours. Pick one and confirm — no further planning needed. Groups may use a minibus between distant stops.</p>
-        <div class="pkg-grid">${PACKAGES.map(p => pkgCard(p, p.id === "p3" ? "MVP pilot" : "", "", true)).join("")}</div>
+            <div class="place-row__body"><b>${PK[b.packageId].title}</b><div class="meta">${b.ref} · ${b.date} · ${b.time} · ${b.people} people</div>
+            <div class="chips">${statusChip(b)}${b.test ? `<span class="chip">TEST</span>` : ""}</div></div><span class="muted">›</span></button>`).join("")}</div></section>` : ""}
+        <section class="section" style="${mine.length ? "" : "margin-top:0"}">
+          <h2>Guided tours</h2>
+          <p style="margin:4px 0 14px">Every tour is led by our guide ${GUIDE.name}. Pick a tour, choose a date and you're done — no planning needed.</p>
+          <div class="pkg-grid">${PACKAGES.map(tourTeaser).join("")}</div>
+        </section>
+        <section class="section">
+          <h2>Compare tours</h2>
+          <div class="table-wrap"><table class="compare">
+            <thead><tr><th></th>${PACKAGES.map(p => `<th scope="col">${p.title}</th>`).join("")}</tr></thead>
+            <tbody>
+              ${row("Price", p => `<b>${priceText(p)}</b>`)}
+              ${row("Duration", p => p.duration)}
+              ${row("Start", p => `${p.startTimes.join(", ")} · ${p.days}`)}
+              ${row("Area", p => p.area)}
+              ${row("Getting around", p => p.transport)}
+              ${row("Walking", p => p.walking)}
+              ${row("Stops", p => tourStops(p).join(", "))}
+              ${row("Included", p => p.included.join("; "))}
+              ${row("Not included", p => p.notIncluded.join("; "))}
+              ${row("", p => `<button class="btn btn--sm" data-tour="${p.id}">View & book</button>`)}
+            </tbody>
+          </table></div>
+        </section>
+        <section class="section"><h2>Your guide</h2>${guideCard()}</section>
       </div>`;
-    $$("[data-open]", v).forEach(b => b.onclick = () => go(`#/guided/${b.dataset.open}`));
+    $$("[data-tour]", v).forEach(b => b.onclick = () => go(`#/guided/${b.dataset.tour}`));
     $$("[data-ref]", v).forEach(b => b.onclick = () => go(`#/booking/${b.dataset.ref}`));
     return;
   }
   const p = PK[pid]; if (!p) return go("#/guided");
-  $("#screenTitle").textContent = p.title;
+  $("#screenTitle").textContent = "Tour details";
   const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+  if (p.noMondays && tomorrow.getDay() === 1) tomorrow.setDate(tomorrow.getDate() + 1);
   v.innerHTML = `
-    <div class="pad">
-      ${pkgCard(p, "", "", "noBtn")}
-      <div class="section-title">Route · start 10:00</div>
-      <div class="timeline">
-        ${p.timeline.map(it => {
-          const name = it.type === "stop" ? `${LM[it.id].emoji} ${LM[it.id].name}` : it.type === "lunch" ? `🍽️ Lunch · ${LUNCH_ZONES[it.zone].name}` : "🚈 LRT ride & story card";
-          const sub = it.type === "stop" ? LM[it.id].desc : it.story || "Opened 16 May 2026 · 18 stations · driverless";
-          return tlRow(`<div class="tl-dot ${it.type === "stop" ? "" : "aux"}">${it.type === "stop" ? "●" : it.type === "lunch" ? "🍽" : "🚈"}</div>`,
-            `<div class="tl-card"><div class="tl-time">${it.t}</div><h3>${name}</h3><p class="small">${sub}</p><div class="leg">➡️ ${it.next}</div></div>`);
-        }).join("")}
+    <section class="tour-head" style="background:${TOUR_GRAD[p.id]}">
+      <div class="tour-head__in">
+        <span class="chip">${p.theme}</span>
+        <h1>${p.title}</h1>
+        <div class="facts-row facts-row--light"><span>⏱ ${p.duration}</span><span>🕙 Starts ${p.startTimes[0]}</span><span>📅 ${p.days}</span><span>👥 ${p.groupSize}</span></div>
+        <div class="tour-head__price"><b>${priceText(p)}</b><a class="btn btn--white" href="#book" id="toBook">Book this tour</a></div>
       </div>
-      <div class="alert alert--cold"><span class="ic">❄️</span><div><b>Cold-day swap:</b> ${p.coldSwap}</div></div>
-      ${p.included ? `<div class="alert alert--info" style="margin-top:8px"><span class="ic">✅</span><div>${p.included} ${p.walking || ""}</div></div>` : ""}
+    </section>
+    <div class="page page--narrow">
+      <section class="section" style="margin-top:0"><h2>Overview</h2><p>${p.desc}</p></section>
+      <section class="section"><h2>What you'll do</h2><ul class="ticks">${p.activities.map(a => `<li>${a}</li>`).join("")}</ul></section>
+      <section class="section"><h2>Itinerary</h2>
+        <ol class="itin">${p.timeline.map(it => {
+          const name = it.type === "stop" ? LM[it.id].name : it.type === "lunch" ? `Lunch · ${LUNCH_ZONES[it.zone].name}` : "LRT ride";
+          const sub = it.type === "stop" ? LM[it.id].desc : it.type === "lunch" ? LUNCH_ZONES[it.zone].venues.map(x => x.name).join(", ") : "Tarlan Astana light rail — 18 stations, driverless";
+          return `<li><span class="itin__t">${it.t}</span><div><b>${name}</b><p class="small">${sub}</p></div></li>`;
+        }).join("")}</ol>
+      </section>
+      <section class="section"><h2>What's included</h2>
+        <div class="incl-grid">
+          <div class="card card--flat"><h3>✓ Included</h3><ul class="ticks">${p.included.map(x => `<li>${x}</li>`).join("")}</ul></div>
+          <div class="card card--flat"><h3>✕ Not included</h3><ul class="crosses">${p.notIncluded.map(x => `<li>${x}</li>`).join("")}</ul></div>
+        </div>
+      </section>
+      <section class="section"><h2>Meeting point</h2>
+        <div class="card card--flat info-row"><span class="ic">📍</span><span><b>${p.meeting}</b><br><span class="small muted">Start ${p.startTimes[0]}. Please arrive 10 minutes early.</span></span></div>
+      </section>
+      <section class="section"><h2>Your guide</h2>${guideCard()}</section>
+      <section class="section"><h2>Good to know</h2>
+        <ul class="ticks">
+          ${p.noMondays ? `<li>No tours on Mondays — the National Museum is closed.</li>` : ""}
+          <li>${p.walking}. Wear comfortable shoes and dress for the weather.</li>
+          <li>Cold days: ${p.coldSwap}</li>
+          <li>Bring your phone with camera and location on for the AR scans.</li>
+        </ul>
+      </section>
 
-      <div class="section-title">Book this tour</div>
+      <section class="section" id="book"><h2>Book this tour</h2>
       <form class="card stack" id="bookForm" novalidate>
         <div class="form-grid">
           <div class="field"><label for="date">Date</label><input type="date" id="date" min="${iso(new Date())}" value="${iso(tomorrow)}" required></div>
-          <div class="field"><label for="time">Start time</label><select id="time">${p.startTimes.map(t => `<option>${t}</option>`).join("")}</select></div>
+          <div class="field"><label for="people">People</label><select id="people">${Array.from({ length: 15 }, (_, i) => `<option ${i === 1 ? "selected" : ""}>${i + 1}</option>`).join("")}</select></div>
         </div>
-        <div class="field"><label for="people">Travellers</label><select id="people">${Array.from({ length: 15 }, (_, i) => `<option ${i === 1 ? "selected" : ""}>${i + 1}</option>`).join("")}</select></div>
-        <div class="field"><label for="name">Lead traveller name</label><input id="name" autocomplete="name" placeholder="e.g. Aruzhan Sadykova"><div class="field-err" data-for="name"></div></div>
+        <div class="field" ${p.startTimes.length > 1 ? "" : "hidden"}><label for="time">Start time</label><select id="time">${p.startTimes.map(t => `<option>${t}</option>`).join("")}</select></div>
+        <div class="field"><label for="name">Your name</label><input id="name" autocomplete="name" placeholder="e.g. Aruzhan Sadykova"><div class="field-err" data-for="name"></div></div>
         <div class="field"><label for="phone">Phone (WhatsApp)</label><input id="phone" type="tel" autocomplete="tel" placeholder="+7 701 123 45 67"><div class="field-err" data-for="phone"></div></div>
         <div class="field"><label for="email">Email (optional)</label><input id="email" type="email" autocomplete="email" placeholder="name@example.com"><div class="field-err" data-for="email"></div></div>
-        <div class="info-row small"><span class="ic">📍</span><span>Meeting point: <b>${p.meeting}</b></span></div>
-        <div class="info-row small"><span class="ic">💳</span><span>Price: <b>${p.price ? p.price + " ₸ / person" : "provided by Finance (TBD)"}</b></span></div>
+        <div class="summary-line"><span>${p.title} · starts ${p.startTimes[0]}</span><b>${priceText(p)}</b></div>
         <div id="formMsg"></div>
         <button class="btn btn--block" id="confirm" type="submit">Confirm booking</button>
+        <p class="small muted" style="text-align:center">No payment now. Questions? Call <a href="tel:${CONTACT.phone.replace(/\s/g, "")}">${CONTACT.phone}</a> or <a href="#/contact">contact us</a>.</p>
       </form>
+      </section>
     </div>`;
 
+  $("#toBook", v).onclick = (e) => { e.preventDefault(); $("#book", v).scrollIntoView({ behavior: "smooth" }); };
   const f = $("#bookForm", v);
   const dateProblem = () => {
     const val = $("#date", v).value;
@@ -1249,13 +1373,13 @@ function Booking(v, ref) {
         <h2 style="color:#fff;margin-top:6px">${p.title}</h2>
         <div class="guide" style="margin-top:14px">
           <div class="avatar" style="background:${p.guide.color}">${initials(p.guide.name)}</div>
-          <div><b>${p.guide.name}</b><span style="color:rgba(255,255,255,.7)">Guide · ${p.guide.lang} · phone on tour day</span></div>
+          <div><b>${p.guide.name}</b><span style="color:rgba(255,255,255,.7)">Your guide · ${p.guide.languages.join(" · ")} · phone on tour day</span></div>
         </div>
         <div class="row">
           <div><span>Date</span><b>${dateStr}</b></div>
           <div><span>Start</span><b>${b.time} (arrive 10 min early)</b></div>
           <div><span>Travellers</span><b>${b.people}</b></div>
-          <div><span>Price</span><b>${p.price ? p.price + " ₸" : "TBD (Finance)"}</b></div>
+          <div><span>Price</span><b>${priceText(p)}</b></div>
         </div>
         <div class="row" style="grid-template-columns:1fr">
           <div><span>Lead traveller</span><b>${esc(b.name || "—")} · ${esc(b.phone || "—")}</b></div>
@@ -1276,7 +1400,7 @@ function Booking(v, ref) {
       ${HANDBOOK.faq.map(([q, a]) => `<details class="faq"><summary>${q}</summary><p>${a}</p></details>`).join("")}
       <div class="section-title">Emergency (Kazakhstan)</div>
       <div class="sos-grid">${HANDBOOK.emergency.map(([n, t]) => `<a class="sos" href="tel:${n}"><b>${n}</b><span>${t}</span></a>`).join("")}</div>
-      <p class="small muted">Guide on duty & Tour Operations hotline: numbers to be added by Tour Operations.</p>
+      <p class="small muted">Support: <a href="tel:${CONTACT.phone.replace(/\s/g, "")}">${CONTACT.phone}</a> · <a href="mailto:${CONTACT.email}">${CONTACT.email}</a> · ${CONTACT.hours}</p>
     </div>`;
   $$("[data-ck]", v).forEach(c => c.onchange = () => { b.checks = { ...(b.checks || {}), [c.dataset.ck]: c.checked }; save(); });
   const sg = $("#startGuided", v);

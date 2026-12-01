@@ -1,5 +1,5 @@
 /* Build info — shown on the home screen so pilot testers can report the exact build */
-const APP_VERSION = "0.2.0-pilot";
+const APP_VERSION = "0.3.0-pilot";
 /* AR scene texts stay "draft" until SP-03 content approval is received */
 const CONTENT = { arScenesApproved: false };
 
@@ -495,3 +495,77 @@ const BADGES = [
 ];
 
 const POINTS = { quest: 10, questTry: 3, lrt: 20, lesserKnown: 15, finish: 50 };
+
+/* =========================================================
+   CX-05 changes: one guide, detailed tour info, contacts, reviews
+   ========================================================= */
+
+/* One guide for all tours (project requirement). Profile text must be confirmed by Tour Operations / HR. */
+const GUIDE = {
+  name: "Madina Tulegenova", initials: "MT", color: "#3b1fd4",
+  role: "Lead city guide",
+  experience: "6 years guiding walking tours in Astana",
+  background: "Historian by training. Specialises in the story of the new capital, Kazakh traditions and modern architecture.",
+  languages: ["English", "Russian", "Kazakh"],
+};
+
+/* Per-tour details shown on tour pages and in the comparison table.
+   Prices come from Finance: null = "Price on request". */
+const TOUR_DETAILS = {
+  p1: {
+    groupSize: "Up to 15 people",
+    walking: "≈ 4 km of walking",
+    days: "Daily",
+    activities: [
+      "Walk the capital's main axis from Khan Shatyr to Ak Orda",
+      "Go up Baiterek to the viewing deck at 97 m",
+      "Kazakh lunch on Nurzhol Boulevard",
+      "AR scans and mini-quizzes at every stop",
+    ],
+    included: ["Guide for the whole route (EN · RU · KZ)", "Route plan, AR stories and quizzes in the app"],
+    notIncluded: ["Baiterek deck ticket (pay on site)", "Lunch (≈ 3,000–5,000 ₸)"],
+  },
+  p2: {
+    groupSize: "Up to 15 people",
+    walking: "≈ 4.5 km of walking + one LRT ride",
+    days: "Daily",
+    activities: [
+      "Explore the EXPO grounds and the Nur-Alem sphere",
+      "Walk through Mega Silk Way and see Nazarbayev University",
+      "Ride the new LRT line to Astana Arena",
+      "Botanical Garden and the Mangilik El Arch",
+    ],
+    included: ["Guide for the whole route (EN · RU · KZ)", "Route plan, AR stories and quizzes in the app"],
+    notIncluded: ["Nur-Alem ticket (pay on site)", "Lunch (≈ 3,000–10,000 ₸)", "LRT fare (≈ 200 ₸)", "Optional evening ballet tickets"],
+  },
+  p3: {
+    groupSize: "Up to 15 people",
+    walking: "≈ 3.5–4 km of walking + one LRT ride",
+    days: "Tuesday – Sunday (no tours on Mondays)",
+    activities: [
+      "Start at the House of Ministers with Baiterek in view",
+      "Ride the LRT to the National Museum (indoor visit)",
+      "See Hazrat Sultan Mosque and the Palace of Peace from outside",
+      "Lunch and a walk in the Presidential Park with a view of Ak Orda",
+    ],
+    included: ["Guide for the whole route (EN · RU · KZ)", "National Museum ticket", "LRT fare", "Lunch in Zone 2", "Route plan, AR stories and quizzes in the app"],
+    notIncluded: ["Personal purchases and extra drinks"],
+  },
+};
+PACKAGES.forEach(p => Object.assign(p, TOUR_DETAILS[p.id], { guide: GUIDE }));
+
+/* Customer support. demo: true = placeholder values, replace with the real support line before launch. */
+const CONTACT = {
+  phone: "+7 700 000 00 00",
+  whatsapp: "77000000000",
+  email: "support@astana-ar-tour.example",
+  hours: "Daily 09:00–20:00 (Astana time)",
+  demo: true,
+};
+
+/* Reviews. sample: true = example text until real pilot feedback is collected. */
+const REVIEWS = [
+  { name: "Example review", tour: "Capital Icons: City Walk", stars: 5, text: "Easy to follow, and the guide made the history of the new capital really interesting. The Baiterek deck was the highlight.", sample: true },
+  { name: "Example review", tour: "History and Independence", stars: 5, text: "Great mix of museum time and walking. Lunch and tickets were included, so we didn't have to think about anything.", sample: true },
+  { name: "Example review", tour: "Self-guided route", stars: 4, text: "The map and AR quizzes kept our kids busy. Would love more indoor stops for winter days.", sample: true },
+];

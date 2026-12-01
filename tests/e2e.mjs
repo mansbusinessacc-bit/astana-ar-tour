@@ -122,6 +122,22 @@ await step("I", async () => {
   for (const h of ["#/home", "#/recs", "#/select", "#/map", "#/guided", "#/guided/p3", "#/place/khanshatyr", "#/summary"]) await nav(h);
   check("Desktop website layout: header visible, map in split view", await ev(`location.hash="#/map"; await new Promise(r=>setTimeout(r,1200)); return getComputedStyle($("#siteNav")).display==="flex" && $(".map-wrap").getBoundingClientRect().width > 600`));
 });
+await step("J", async () => {
+  // CX-05 report: tours info, simple UX, one guide, contacts, reviews, labelled icons
+  await send("Emulation.setDeviceMetricsOverride", { width: 420, height: 880, deviceScaleFactor: 1, mobile: true });
+  await nav("#/home");
+  check("CX: home shows tours, guide, how it works, reviews, contact", await ev(`const t=$("#view").textContent; return ["Our tours","Your guide","How it works","Reviews","Contact & support"].every(x=>t.includes(x)) && $$(".review").length>=3 && !!$('a[href^="tel:"]') && !!$('a[href^="mailto:"]')`));
+  await nav("#/guided");
+  check("CX: comparison table with price, duration, included/not included", await ev(`const tb=$("table.compare"); return !!tb && tb.querySelectorAll("thead th").length===4 && ["Price","Duration","Included","Not included"].every(x=>tb.textContent.includes(x))`));
+  await nav("#/guided/p3");
+  check("CX: tour page has overview, itinerary, included, meeting point, booking form", await ev(`const t=$("#view").textContent; return ["Overview","What you'll do","Itinerary","What's included","Meeting point","Book this tour"].every(x=>t.includes(x)) && !!$("#bookForm")`));
+  check("CX: only one guide across the site", await ev(`const names=new Set(PACKAGES.map(p=>p.guide.name)); return names.size===1 && $("#view").textContent.includes(GUIDE.name) && $("#view").textContent.includes("Experience")`));
+  await nav("#/contact");
+  check("CX: contact page with phone, WhatsApp, email, hours, FAQ", await ev(`const t=$("#view").textContent; return ["Phone","WhatsApp","Email","Support hours","Frequently asked questions"].every(x=>t.includes(x))`));
+  await ev(`startTour({kind:"independent"},["baiterek","akorda"]);`); await sleep(1200);
+  check("CX: icons have text labels (Back, My location, AR scan, pts)", await ev(`return $("#backBtn").textContent.includes("Back") && $("#locate").textContent.includes("My location") && $("[data-ar]").textContent.includes("AR scan") && $("#pointsPill").textContent.includes("pts")`));
+  check("CX: no internal 'Screen N' labels visible", await ev(`return getComputedStyle($("#screenTag")).display==="none"`));
+});
 check("No JS exceptions across the run", errors.length === 0, errors.slice(0, 3).join(" | "));
 ws.close(); spawnSync("taskkill", ["/PID", String(edge.pid), "/T", "/F"]);
 process.exit(0);

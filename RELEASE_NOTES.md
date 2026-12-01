@@ -1,4 +1,27 @@
-# Astana AR Tour — Release notes, build 0.2.0-pilot
+# Astana AR Tour — Release notes
+
+## Build 0.3.0-pilot · 1 Dec 2026 · CX website evaluation report
+
+| CX recommendation | What changed |
+|---|---|
+| Clear, detailed tour information | Each tour has its own page: overview, what you'll do, itinerary with times, included / not included, meeting point, guide and good-to-know information. The **Compare tours** table shows price, duration, start days, area, transport, walking, stops and inclusions side by side. |
+| Simpler UX | The home page is a plain website: 2 main buttons, then Tours · Guide · How it works · Reviews · Contact. The tester panel is hidden from visitors (`?test=1` only). Internal "Screen N" labels are removed. The route page has one collapsible "Tips" box instead of stacked alerts. The booking form has 4 required fields, a price summary and a "no payment now" note. |
+| One guide | One guide profile for all tours (experience, background, languages). It appears on the home page, the tours page, each tour page and the booking ticket. |
+| Support & contact | A **Contact** page and home section with phone, WhatsApp, email, support hours, FAQ and emergency numbers. The contact line also appears under the booking form and on the ticket. |
+| Reviews & icons | A reviews section was added. Icons now carry text labels: ‹ Back, Help, ★ … pts, ◎ My location, 📷 AR scan, ✕ Close, and a map legend. |
+
+**Needs real data before public launch** (all in `js/data.js`):
+- `CONTACT`: the phone, WhatsApp and email are pilot placeholders (`demo: true`).
+- `REVIEWS`: these are example texts labelled as examples. Replace them with real pilot feedback.
+- `GUIDE`: confirm the name, experience and background with Tour Operations / HR.
+- `price` per tour: the site shows "Price on request" until Finance provides prices. `included` / `notIncluded` for Packages 1–2 must be confirmed.
+- The Figma UX review was not done (no Figma access in this build).
+
+Tests: 33/33 automated checks pass, including 7 new CX checks.
+
+---
+
+## Build 0.2.0-pilot
 
 Owner: IT · Prepared 23 Nov 2026 · Final application readiness: 29 Nov 2026 · Project completion: 1 Dec 2026
 
