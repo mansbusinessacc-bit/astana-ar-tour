@@ -79,10 +79,10 @@ await step("F", async () => {
   check("Saved progress survives reload", await ev(`return !!S.visited.khanshatyr && S.route.length===3`));
 });
 await step("G", async () => {
-  await nav("#/guided/p3");
+  await nav("#/guided/p2");
   const mon = await ev(`const d=new Date(); d.setDate(d.getDate()+((8-d.getDay())%7||7)); return iso(d)`);
   await ev(`$("#date").value="${mon}"; $("#date").onchange();`);
-  check("Booking: Monday blocked for Package 3", (await ev(`return $("#formMsg").textContent`)).includes("Mondays"));
+  check("Booking: Monday start blocked (History and Culture)", (await ev(`return $("#formMsg").textContent`)).includes("Monday"));
   await ev(`const d=new Date("${mon}T00:00"); d.setDate(d.getDate()+1); $("#date").value=iso(d); $("#date").onchange();`);
   await ev(`$("#phone").value="123"; $("#bookForm").requestSubmit();`); await sleep(400);
   check("Booking: name + phone validation errors", await ev(`return $('.field-err[data-for="name"]').textContent.length>0 && $('.field-err[data-for="phone"]').textContent.includes("+7")`));
@@ -92,9 +92,10 @@ await step("G", async () => {
   check("Booking: failure state with Retry", await ev(`return $("#formMsg").textContent.includes("could not be completed") && $("#confirm").textContent.includes("Retry")`));
   await setSim("ok"); await ev(`$("#bookForm").requestSubmit();`); await sleep(1500);
   check("Booking: confirmed, TEST-flagged, saved", await ev(`return location.hash.startsWith("#/booking/") && S.bookings.length===1 && S.bookings[0].test && S.bookings[0].status==="confirmed"`));
+  check("Booking: hotel choice saved and shown on the ticket", await ev(`return S.bookings[0].hotel==="h3" && $("#view").textContent.includes("ibis Astana")`));
   await shot("G_ticket");
   await ev(`$("#startGuided").click()`); await sleep(1200);
-  check("Booking → guided route starts", await ev(`return location.hash==="#/map" && S.tour.kind==="guided" && S.route[0]==="houseministers"`));
+  check("Booking → guided route starts", await ev(`return location.hash==="#/map" && S.tour.kind==="guided" && S.route[0]==="natmuseum"`));
   await nav(`#/booking/${await ev(`return S.bookings[0].ref`)}`);
   await ev(`window.confirm=()=>true; $("#cancel").click();`); await sleep(800);
   check("Booking: cancel works, guided route cleared", await ev(`return S.bookings[0].status==="cancelled" && S.route.length===0`));
@@ -137,6 +138,20 @@ await step("J", async () => {
   await ev(`startTour({kind:"independent"},["baiterek","akorda"]);`); await sleep(1200);
   check("CX: icons have text labels (Back, My location, AR scan, pts)", await ev(`return $("#backBtn").textContent.includes("Back") && $("#locate").textContent.includes("My location") && $("[data-ar]").textContent.includes("AR scan") && $("#pointsPill").textContent.includes("pts")`));
   check("CX: no internal 'Screen N' labels visible", await ev(`return getComputedStyle($("#screenTag")).display==="none"`));
+});
+await step("K", async () => {
+  // 2-day packages from Tour Operations
+  await send("Emulation.setDeviceMetricsOverride", { width: 420, height: 880, deviceScaleFactor: 1, mobile: true });
+  await nav("#/guided/p3");
+  check("Tours: day-by-day itinerary (2 days) with lunch venues", await ev(`return $$(".day-block").length===2 && $("#view").textContent.includes("Farhi") && $("#view").textContent.includes("Merchant Kubrin")`));
+  check("Tours: included minibus, guide, lunch, hotel", await ev(`const t=$(".incl-icons").textContent.toLowerCase(); return ["minibus","guide","lunch","hotel"].every(x=>t.includes(x))`));
+  check("Tours: 3 partner hotels selectable in booking", await ev(`return $$('input[name="hotel"]').length===3 && ["ibis Astana","Altyn Eco Park","Sheraton Astana Hotel"].every(x=>$("#bookForm").textContent.includes(x))`));
+  await ev(`$('input[name="hotel"][value="h5"]').click()`);
+  check("Tours: choosing a hotel updates the summary", (await ev(`return $("#stayLbl").textContent`)).includes("Sheraton"));
+  await nav("#/guided");
+  check("Tours: comparison shows Day 1 / Day 2 / Lunch", await ev(`const t=$("table.compare").textContent; return ["Day 1","Day 2","Lunch","2 days · 1 night"].every(x=>t.includes(x))`));
+  await ev(`localStorage.clear(); S=freshState(); S.settings.testMode=true; save(); startTour({kind:"guided",packageId:"p3",bookingRef:"X"}, tourStopIds(PK.p3));`); await sleep(1300);
+  check("Tours: guided route shows Day 1 / Day 2 and all 9 stops", await ev(`return $$(".day-sep").length===2 && S.route.length===9 && $$(".tl-card h3").length>=9`));
 });
 check("No JS exceptions across the run", errors.length === 0, errors.slice(0, 3).join(" | "));
 ws.close(); spawnSync("taskkill", ["/PID", String(edge.pid), "/T", "/F"]);

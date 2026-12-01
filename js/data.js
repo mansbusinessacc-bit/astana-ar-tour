@@ -1,5 +1,5 @@
 /* Build info — shown on the home screen so pilot testers can report the exact build */
-const APP_VERSION = "0.3.0-pilot";
+const APP_VERSION = "0.4.0-pilot";
 /* AR scene texts stay "draft" until SP-03 content approval is received */
 const CONTENT = { arScenesApproved: false };
 
@@ -266,7 +266,7 @@ const LANDMARKS = [
     lat: 51.17350, lng: 71.42300, visitMin: 40, zone: null, indoor: true, lesserKnown: true,
     hours: "Verify on site",
     desc: "A museum about Saken Seifullin, poet, writer and statesman of the early 20th century.",
-    facts: ["One of the founders of modern Kazakh literature."],
+    facts: ["The oldest wooden building in the city, built in the 19th century.", "Saken Seifullin was one of the founders of modern Kazakh literature."],
     ar: "Lines of his poetry float in the air.",
     quest: { q: "Saken Seifullin is best known as a…", options: ["Poet and writer", "Football player", "Architect"], a: 0 },
   },
@@ -363,6 +363,49 @@ const LANDMARKS = [
   },
 ];
 
+LANDMARKS.push(
+  {
+    id: "kubrin", n: 34, name: "Merchant Kubrin's House", emoji: "🏚️",
+    address: "Old Akmola, right bank (verify)", cats: ["Historical", "Architecture"],
+    lat: 51.17450, lng: 71.41850, visitMin: 20, zone: "z4", viewOnly: true, lesserKnown: true,
+    hours: "Exterior · photo stop",
+    desc: "The house of Vasily Kubrin, son of the Akmola merchant Matvey Kubrin — one of the few merchant houses left from old Akmola.",
+    facts: ["After the October Revolution of 1917 it housed state institutions, the militia, a pioneers' house and a museum.", "After 1991 it housed the city archives and the Embassy of Ukraine.", "Today it is a children's art school."],
+    ar: "The house appears as it looked in merchant Akmola, with a horse cart at the door.",
+    quest: { q: "What is in the Kubrin house today?", options: ["A children's art school", "A bank", "A hotel"], a: 0 },
+  },
+  {
+    id: "oldsquare", n: 35, name: "City Square (Old Square)", emoji: "🏛️",
+    address: "In front of the city Akimat, right bank (verify)", cats: ["Historical"],
+    lat: 51.16900, lng: 71.42450, visitMin: 30, zone: "z4", lesserKnown: true,
+    hours: "Open 24/7",
+    desc: "The former central square of the town, in front of the Akimat — the heart of old Akmola before the capital grew on the left bank.",
+    facts: ["The town was founded by Siberian Cossacks in 1830.", "Its names: Akmola, Akmolinsk, Tselinograd, Aqmola, Astana, Nur-Sultan (2019–2022) and Astana again.", "In 1998 Akmola was renamed Astana by Presidential Decree."],
+    ar: "A timeline of the city's names unrolls across the square.",
+    quest: { q: "Who founded the town in 1830?", options: ["Siberian Cossacks", "Silk Road merchants", "Soviet engineers"], a: 0 },
+  },
+  {
+    id: "kenesary", n: 36, name: "Monument to Khan Kenesary", emoji: "🐎",
+    address: "Right bank of the Yesil (verify)", cats: ["Historical", "Cultural"],
+    lat: 51.16400, lng: 71.42700, visitMin: 20, zone: "z4",
+    hours: "Open 24/7",
+    desc: "An equestrian monument to Kenesary Kasymuly, the last khan of the Kazakhs.",
+    facts: ["Kenesary Kasymuly led the national liberation uprising of 1837–1847."],
+    ar: "The khan's banner rises above the monument.",
+    quest: { q: "Kenesary Kasymuly is known as…", options: ["The last khan of the Kazakhs", "The first cosmonaut", "The city's architect"], a: 0 },
+  },
+  {
+    id: "atyrau", n: 37, name: "Atyrau pedestrian bridge", emoji: "🌉",
+    address: "Across the Yesil river (verify)", cats: ["Youth", "Architecture"],
+    lat: 51.15050, lng: 71.43000, visitMin: 25, zone: null,
+    hours: "Open 24/7",
+    desc: "A pedestrian bridge across the Yesil — the walk from the old right bank towards the new city.",
+    facts: ["It links the right and left banks for people on foot."],
+    ar: "The river shows the city's growth from the old town to the new capital.",
+    quest: { q: "Which river does the bridge cross?", options: ["Yesil (Ishim)", "Irtysh", "Ural"], a: 0 },
+  },
+);
+
 const LUNCH_ZONES = {
   z1: {
     id: "z1", name: "Zone 1 — Nurzhol Boulevard", near: "Baiterek, Singing Fountains",
@@ -391,73 +434,111 @@ const LUNCH_ZONES = {
       { name: "Keruen", addr: "Kabanbay Batyr 64", cuisine: "European, Eastern European & Uzbek; suited to groups", price: "3,500–4,000 ₸", hours: "Daily 08:00–23:00", type: "Group-friendly" },
     ],
   },
+  z4: {
+    id: "z4", name: "Right bank — old town", near: "Seifullin Museum, Old Square, Kenesary monument",
+    lat: 51.16550, lng: 71.42950,
+    venues: [
+      { name: "Farhi", addr: "Azerbaijan Mambetov St 3", cuisine: "Kazakh full dishes, eastern cuisine", price: "5,000–10,000 ₸", hours: "11:00–23:00", type: "Kazakh restaurant" },
+      { name: "Turfan", addr: "Azerbaijan Mambetov St 10", cuisine: "Eastern and Kazakh food", price: "3,000–6,000 ₸", hours: "11:00–23:00", type: "Eastern cuisine" },
+    ],
+  },
+  z5: {
+    id: "z5", name: "Turan Avenue", near: "Left bank, Turan Ave",
+    lat: 51.12900, lng: 71.40600,
+    venues: [
+      { name: "Na vostoke", addr: "Turan Ave 44/2", cuisine: "Eastern and Kazakh food", price: "3,000–6,000 ₸", hours: "11:00–01:00", type: "Eastern cuisine" },
+    ],
+  },
 };
 
-/* Ready-made packages (TOUR.pdf §7). Used both for Independent "suggested routes"
-   and for Dependent (guided) tours. Price comes from Finance → null = TBD. */
+/* =========================================================
+   Guided tour packages — 2 days, 1 night (Tour Operations, Dec 2026)
+   Included in every package: minibus for all transfers, a guide for the
+   whole tour, lunch on both days, 1 night at a partner hotel (3★/4★/5★).
+   Itinerary is the same for every client; only hotel level and price change.
+   ========================================================= */
 const PACKAGES = [
   {
-    id: "p1", title: "Capital Icons: City Walk", theme: "All-in-one",
-    cats: ["All", "Cultural", "Youth", "Historical", "Architecture"],
-    area: "Nurzhol Boulevard axis", transport: "Walk", duration: "≈ 4.5 h", hours: 4.5,
-    guide: { name: "Aigerim S.", lang: "EN · RU · KZ", color: "#7c3aed" },
-    price: null, startTimes: ["10:00"], noMondays: false,
-    meeting: "Khan Shatyr, main entrance (outside)",
-    desc: "The story of how a steppe town became a capital: from the tent-shaped Khan Shatyr through Lovers' Park and Nurzhol Boulevard to the top of Baiterek, then a Kazakh lunch and a view of Ak Orda.",
-    highlights: ["Baiterek deck at 97 m", "Singing fountains", "Kazakh lunch", "Ak Orda view"],
-    coldSwap: "The boulevard walk is shortened and the indoor Khan Shatyr family park replaces Lovers' Park.",
+    id: "p1", title: "Symbols of the Capital", theme: "Modern Astana · left bank",
+    cats: ["All", "Youth", "Cultural", "Architecture"],
+    area: "Left bank: Khan Shatyr, Nurzhol, Baiterek, EXPO", transport: "Minibus + walking", duration: "2 days · 1 night", hours: 16,
+    price: null, startTimes: ["09:00"], noMondays: false,
+    meeting: "Your partner hotel lobby — minibus pick-up",
+    desc: "The modern face of Astana. The left bank is the newer, futuristic part of the city, built after Astana became the capital, and it holds the landmarks most visitors recognise. The guide explains the idea behind each landmark and why it became a symbol of the capital. It is the full tour of the new city.",
+    highlights: ["Khan Shatyr & Baiterek", "EXPO 2017 & Nur-Alem", "Astana Arena & Botanical Garden"],
+    coldSwap: "More time inside Khan Shatyr and Nur-Alem; the minibus covers every transfer.",
+    days: [
+      { title: "Day 1 · Arrival day", sub: "Khan Shatyr, Nurzhol Boulevard, Baiterek, Ak Orda" },
+      { title: "Day 2", sub: "EXPO 2017, Mega Silk Way, Nazarbayev University, Astana Arena, Botanical Garden" },
+    ],
     timeline: [
-      { t: "10:00–10:20", type: "stop", id: "khanshatyr", next: "Walk 0.3–0.5 km, 5–10 min, to the marked crossing" },
-      { t: "10:25–10:45", type: "stop", id: "loverspark", next: "Walk 0.6–0.8 km, 10 min, to the boulevard" },
-      { t: "10:50–11:40", type: "stop", id: "nurzhol", next: "Walk along the boulevard ~1 km, 12–15 min" },
-      { t: "11:55–12:55", type: "stop", id: "baiterek", next: "Walk to lunch (Zone 1), 0.3–1 km, 5–15 min" },
-      { t: "13:05–13:50", type: "lunch", zone: "z1", story: "Kazakh hospitality: tea is poured only half a cup, as a sign of respect for the guest.", next: "Walk toward Ak Orda, 0.5–1 km, 10–15 min" },
-      { t: "14:05–14:25", type: "stop", id: "akorda", next: "End of route" },
+      { day: 1, type: "meet", t: "09:00", text: "Gathering at the meeting point" },
+      { day: 1, type: "stop", t: "09:30–10:20", id: "khanshatyr", dur: "Exploring · 50 min" },
+      { day: 1, type: "stop", t: "10:30–11:30", id: "nurzhol", how: "Minibus 3 km · 10–15 min", dur: "20 min walk" },
+      { day: 1, type: "stop", t: "11:45–12:45", id: "baiterek", dur: "40 min visit" },
+      { day: 1, type: "lunch", t: "12:45–14:00", zone: "z1", venues: ["Kausar", "Navat"], how: "Walk 0.4 km · 5 min", dur: "75 min" },
+      { day: 1, type: "stop", t: "14:05–14:15", id: "akorda", dur: "Sightseeing" },
+      { day: 2, type: "meet", t: "09:00", text: "Gathering at the meeting point" },
+      { day: 2, type: "stop", t: "09:30–11:30", id: "nuralem", name: "EXPO 2017: Nur-Alem sphere, museum & grounds", how: "Minibus 3.3 km · 10 min", dur: "120 min" },
+      { day: 2, type: "stop", t: "11:55–12:15", id: "megasilkway", name: "Mega Silk Way & Nazarbayev University", how: "Walk 0.7 km · 10 min", dur: "Sightseeing" },
+      { day: 2, type: "lrt", t: "12:15–12:30", how: "LRT from Nazarbayev University station to Uly Dala · 5 min" },
+      { day: 2, type: "lunch", t: "12:30–13:45", zone: "z3", venues: ["Nauryz", "Aulá"], dur: "75 min" },
+      { day: 2, type: "stop", t: "14:00–14:20", id: "arena", how: "Walk about 1 km · 15 min", dur: "Exterior view" },
+      { day: 2, type: "stop", t: "14:30–15:00", id: "botanical", how: "Walk about 0.5 km · 5 min", dur: "30 min visit" },
     ],
   },
   {
-    id: "p2", title: "Future and Arts: EXPO, the Arch and the Ballet", theme: "Youth, Cultural",
-    cats: ["Youth", "Cultural", "Architecture", "Family"],
-    area: "EXPO area", transport: "Walk, LRT, short taxi", duration: "≈ 5 h", hours: 5,
-    guide: { name: "Daniyar K.", lang: "EN · RU", color: "#0891b2" },
-    price: null, startTimes: ["10:00"], noMondays: false,
-    meeting: "Astana Ballet theatre, Uly Dala side",
-    desc: "The Kazakhstan of the future and its arts in one area: the EXPO sphere and its energy exhibits, Mega Silk Way, Nazarbayev University, an LRT ride, a garden and the arch that celebrates independence.",
-    highlights: ["Nur-Alem sphere", "LRT ride", "Botanical Garden", "Mangilik El Arch"],
-    coldSwap: "More time inside Nur-Alem and Mega Silk Way; taxi between Arena and the garden.",
-    timeline: [
-      { t: "10:00–10:10", type: "stop", id: "ballet", next: "Walk into EXPO park, 0.5 km, 7–9 min" },
-      { t: "10:20–10:50", type: "stop", id: "expo", next: "Walk to Nur-Alem, 0.8 km, 12–15 min" },
-      { t: "11:05–12:00", type: "stop", id: "nuralem", next: "Walk to Mega Silk Way, 0.6 km, 8–10 min" },
-      { t: "12:10–12:25", type: "stop", id: "megasilkway", next: "Walk out of the far exit, 0.5 km, 7–10 min" },
-      { t: "12:25–12:40", type: "stop", id: "nu", next: "Walk to lunch (depends on café)" },
-      { t: "12:50–13:35", type: "lunch", zone: "z3", story: "What travellers ate on the Silk Road.", next: "Walk to the nearest LRT station" },
-      { t: "13:45–14:00", type: "lrt", next: "LRT to Astana Arena station" },
-      { t: "14:00–14:25", type: "stop", id: "arena", next: "Walk or taxi to the Botanical Garden, 0.6 km, 10 min" },
-      { t: "14:35–15:10", type: "stop", id: "botanical", next: "Walk to Mangilik El Arch, 1.5 km, 20 min" },
-      { t: "15:30–16:00", type: "stop", id: "mangilikel", next: "End of route" },
-    ],
-  },
-  {
-    id: "p3", title: "History and Independence", theme: "Historical, Cultural",
+    id: "p2", title: "History and Culture", theme: "History · faith · traditions",
     cats: ["Historical", "Cultural", "Architecture"],
-    area: "Independence Square & Presidential Park", transport: "LRT, then walk", duration: "≈ 5 h", hours: 5,
-    guide: { name: "Madina T.", lang: "EN · RU · KZ", color: "#b45309" },
-    price: null, startTimes: ["10:00"], noMondays: true,
-    meeting: "House of Ministers, Syganak side — arrive by 9:50",
-    desc: "The history of Kazakhstan from the steppe to an independent state, told around Independence Square: House of Ministers, an LRT ride to the National Museum, the mosque and the pyramid, and a walk through the Presidential Park with a view of Ak Orda.",
-    highlights: ["National Museum (indoor)", "LRT ride", "The pyramid", "Ak Orda view"],
-    coldSwap: "Shorten the park walk and add time in the museum.",
-    included: "Lunch, museum ticket and LRT fare are included.",
-    walking: "≈ 3.5–4 km of walking",
+    area: "Independence Square & the cultural centre", transport: "Minibus + walking", duration: "2 days · 1 night", hours: 16,
+    price: null, startTimes: ["09:00"], noMondays: true, draft: true,
+    meeting: "Your partner hotel lobby — minibus pick-up",
+    desc: "This package introduces the history, faith and traditions of Kazakhstan through the city's main cultural and religious sites. The guide connects them into one story about how the country presents its past and its culture today. It is the package for guests who want to understand Kazakhstan, not only see the city.",
+    highlights: ["National Museum", "Hazrat Sultan & the Main Mosque", "Palace of Peace and Reconciliation"],
+    coldSwap: "More time inside the National Museum; the minibus covers every transfer.",
+    days: [
+      { title: "Day 1 · Arrival day", sub: "National Museum, Hazrat Sultan Mosque, Palace of Peace and Reconciliation" },
+      { title: "Day 2", sub: "Main Mosque, National Center of Manuscripts, Presidential Park" },
+    ],
     timeline: [
-      { t: "10:00–10:20", type: "stop", id: "houseministers", next: "Walk to House of Ministers LRT station, 0.1 km, 1 min" },
-      { t: "10:35–10:45", type: "lrt", next: "LRT to National Museum station, 5–10 min, then a short walk" },
-      { t: "11:00–12:15", type: "stop", id: "natmuseum", next: "Walk ~1 km, 15 min, across Kazakh Eli square" },
-      { t: "12:30–12:40", type: "stop", id: "hazratsultan", next: "Walk 0.7 km, 10 min, to the Palace of Peace" },
-      { t: "12:50–13:10", type: "stop", id: "palace", next: "Walk to lunch (Zone 2), 0.5–1 km, 5–15 min" },
-      { t: "13:25–14:35", type: "lunch", zone: "z2", story: "Shashlik, plov, lagman: the tastes of the Silk Road, where Kazakh cuisine meets Central Asian and Eastern traditions.", next: "Walk to the park, 0.5–1 km, 10–15 min" },
-      { t: "14:45–15:25", type: "stop", id: "prespark", next: "End of route" },
+      { day: 1, type: "meet", t: "09:00", text: "Gathering at the meeting point" },
+      { day: 1, type: "stop", t: "Time TBC", id: "natmuseum", dur: "Indoor visit" },
+      { day: 1, type: "stop", t: "Time TBC", id: "hazratsultan", dur: "Exterior" },
+      { day: 1, type: "stop", t: "Time TBC", id: "palace", dur: "Exterior" },
+      { day: 1, type: "lunch", t: "Time TBC", zone: "z5", venues: ["Na vostoke"], how: "Minibus" },
+      { day: 2, type: "meet", t: "09:00", text: "Gathering at the meeting point" },
+      { day: 2, type: "stop", t: "Time TBC", id: "centralmosque", dur: "Exterior" },
+      { day: 2, type: "stop", t: "Time TBC", id: "manuscripts", dur: "Indoor visit" },
+      { day: 2, type: "stop", t: "Time TBC", id: "prespark", dur: "Walk & view of Ak Orda" },
+    ],
+  },
+  {
+    id: "p3", title: "From Akmola to Astana", theme: "Old town → new capital",
+    cats: ["Historical", "Cultural", "Family"],
+    area: "Right bank (old Akmola) → left bank", transport: "Minibus + walking", duration: "2 days · 1 night", hours: 16,
+    price: null, startTimes: ["09:00"], noMondays: false,
+    meeting: "Your partner hotel lobby — the tour starts at 09:30 (guests arrive at 06:00)",
+    desc: "How the city grew. The right bank is the older, historic part of Astana, while the left bank is the newer, more futuristic part. The city was founded by Siberian Cossacks in 1830 and has had many names: Akmola, Akmolinsk, Tselinograd, Aqmola and Nur-Sultan (2019–2022). In 1998 Akmola was renamed Astana by Presidential Decree. The guide tells this story at every stop, and no other package covers the old city.",
+    highlights: ["Saken Seifullin Museum", "Merchant Kubrin's house & Old Square", "Atyrau bridge → Baiterek"],
+    coldSwap: "Shorter outdoor walks and more time in the Seifullin Museum; the minibus covers every transfer.",
+    days: [
+      { title: "Day 1 · Arrival day — old Astana", sub: "Seifullin Museum, Kubrin's house, Old Square, Khan Kenesary monument" },
+      { title: "Day 2 — the city grows into a capital", sub: "Atyrau bridge, Central Park, Ailand, Nurzhol Boulevard, Baiterek" },
+    ],
+    timeline: [
+      { day: 1, type: "meet", t: "09:00", text: "Gathering at the meeting point" },
+      { day: 1, type: "stop", t: "09:35–10:35", id: "seyfullin", name: "Saken Seifullin Museum", dur: "60 min · the oldest wooden building in the city (19th century)" },
+      { day: 1, type: "stop", t: "10:45–11:05", id: "kubrin", how: "Walk 0.7 km · 15 min", dur: "Photo stop" },
+      { day: 1, type: "stop", t: "11:15–11:45", id: "oldsquare", how: "Walk 0.8 km · 10–12 min", dur: "30 min" },
+      { day: 1, type: "stop", t: "11:55–12:15", id: "kenesary", how: "Minibus · 5 min (about 1 km)", dur: "20 min" },
+      { day: 1, type: "lunch", t: "12:30–13:30", zone: "z4", venues: ["Farhi", "Turfan"], how: "Walk 0.2 km · 5 min", dur: "60 min · near the river" },
+      { day: 2, type: "meet", t: "09:00", text: "Gathering at the meeting point" },
+      { day: 2, type: "stop", t: "09:30–09:55", id: "atyrau", how: "Minibus from the hotel, about 5 km · 12–15 min", dur: "25 min" },
+      { day: 2, type: "stop", t: "10:10–10:50", id: "centralpark", how: "Walk · 20 min towards Ailand", dur: "40 min" },
+      { day: 2, type: "stop", t: "11:05–11:30", id: "ailand", dur: "Sightseeing only, no tickets · 20 min" },
+      { day: 2, type: "stop", t: "11:45–12:15", id: "nurzhol", how: "Minibus about 3 km · 10 min", dur: "30 min walk" },
+      { day: 2, type: "stop", t: "12:25–13:05", id: "baiterek", how: "Walk 0.8 km · 10 min", dur: "40 min visit" },
+      { day: 2, type: "lunch", t: "13:15–14:15", zone: "z1", venues: ["Kausar", "Navat"], how: "Walk 0.4 km · 5 min", dur: "75 min" },
     ],
   },
 ];
@@ -509,50 +590,38 @@ const GUIDE = {
   languages: ["English", "Russian", "Kazakh"],
 };
 
-/* Per-tour details shown on tour pages and in the comparison table.
-   Prices come from Finance: null = "Price on request". */
+/* Same for every package */
+const PACKAGE_INCLUDED = [
+  { icon: "🚐", title: "Minibus", text: "For all transfers between sights" },
+  { icon: "🧑‍🏫", title: "Guide", text: "For the whole tour" },
+  { icon: "🍽️", title: "Lunch", text: "On both days, after the sights" },
+  { icon: "🏨", title: "1 night at a hotel", text: "3★, 4★ or 5★ — your choice" },
+];
 const TOUR_DETAILS = {
-  p1: {
-    groupSize: "Up to 15 people",
-    walking: "≈ 4 km of walking",
-    days: "Daily",
-    activities: [
-      "Walk the capital's main axis from Khan Shatyr to Ak Orda",
-      "Go up Baiterek to the viewing deck at 97 m",
-      "Kazakh lunch on Nurzhol Boulevard",
-      "AR scans and mini-quizzes at every stop",
-    ],
-    included: ["Guide for the whole route (EN · RU · KZ)", "Route plan, AR stories and quizzes in the app"],
-    notIncluded: ["Baiterek deck ticket (pay on site)", "Lunch (≈ 3,000–5,000 ₸)"],
-  },
-  p2: {
-    groupSize: "Up to 15 people",
-    walking: "≈ 4.5 km of walking + one LRT ride",
-    days: "Daily",
-    activities: [
-      "Explore the EXPO grounds and the Nur-Alem sphere",
-      "Walk through Mega Silk Way and see Nazarbayev University",
-      "Ride the new LRT line to Astana Arena",
-      "Botanical Garden and the Mangilik El Arch",
-    ],
-    included: ["Guide for the whole route (EN · RU · KZ)", "Route plan, AR stories and quizzes in the app"],
-    notIncluded: ["Nur-Alem ticket (pay on site)", "Lunch (≈ 3,000–10,000 ₸)", "LRT fare (≈ 200 ₸)", "Optional evening ballet tickets"],
-  },
-  p3: {
-    groupSize: "Up to 15 people",
-    walking: "≈ 3.5–4 km of walking + one LRT ride",
-    days: "Tuesday – Sunday (no tours on Mondays)",
-    activities: [
-      "Start at the House of Ministers with Baiterek in view",
-      "Ride the LRT to the National Museum (indoor visit)",
-      "See Hazrat Sultan Mosque and the Palace of Peace from outside",
-      "Lunch and a walk in the Presidential Park with a view of Ak Orda",
-    ],
-    included: ["Guide for the whole route (EN · RU · KZ)", "National Museum ticket", "LRT fare", "Lunch in Zone 2", "Route plan, AR stories and quizzes in the app"],
-    notIncluded: ["Personal purchases and extra drinks"],
-  },
+  p1: { groupSize: "Group tour · minibus 15–20 seats", walking: "Light walking between sights", startDays: "Daily",
+        activities: ["See Khan Shatyr, Nurzhol Boulevard and the Baiterek deck", "View Ak Orda, the presidential residence", "Explore EXPO 2017 and the Nur-Alem sphere", "Ride the LRT, see Astana Arena and walk in the Botanical Garden"],
+        notIncluded: ["Dinner and personal expenses", "Entrance tickets — confirmed at booking"] },
+  p2: { groupSize: "Group tour · minibus 15–20 seats", walking: "Light walking between sights", startDays: "Tuesday – Sunday start (National Museum is closed on Mondays)",
+        activities: ["Discover Kazakh history at the National Museum", "See Hazrat Sultan Mosque and the Main Mosque", "Learn about the Palace of Peace and Reconciliation", "Walk in the Presidential Park with a view of Ak Orda"],
+        notIncluded: ["Dinner and personal expenses", "Entrance tickets — confirmed at booking"] },
+  p3: { groupSize: "Group tour · minibus 15–20 seats", walking: "Light walking between sights", startDays: "Daily",
+        activities: ["Visit the Saken Seifullin Museum, the oldest wooden building in the city", "See merchant Kubrin's house, the Old Square and the Khan Kenesary monument", "Cross the Atyrau bridge and walk through Central Park", "Finish on Nurzhol Boulevard and at Baiterek"],
+        notIncluded: ["Dinner and personal expenses", "Ailand is sightseeing only (no tickets)"] },
 };
-PACKAGES.forEach(p => Object.assign(p, TOUR_DETAILS[p.id], { guide: GUIDE }));
+PACKAGES.forEach(p => Object.assign(p, TOUR_DETAILS[p.id], {
+  guide: GUIDE,
+  included: ["Minibus for all transfers between sights", "Guide for the whole tour", "Lunch on both days after the sights", "1 night at a partner hotel (3★, 4★ or 5★)"],
+}));
+
+/* Partner hotels — one in each category, mid-priced. Price = one public listing. */
+const HOTELS = [
+  { id: "h3", tier: "Standard", stars: 3, name: "ibis Astana", address: "38 Tauelsizdik Ave, Astana", price: 43,
+    location: "Near Independence Square", info: ["Airport 16 km · about 31 min by car", "Check-in from 15:00 · check-out by 12:00", "Luggage storage"] },
+  { id: "h4", tier: "Comfort", stars: 4, name: "Altyn Eco Park", address: "22 Kerey and Zhanibek Khans St, Astana 010000", price: 47,
+    location: "1.8 km from Baiterek, between EXPO and Baiterek (about 40 min walk either way)", info: ["Wi-Fi, restaurant, on-site parking", "Check-in from 14:00 · check-out until 12:00", "Buffet or halal breakfast"] },
+  { id: "h5", tier: "Premium", stars: 5, name: "Sheraton Astana Hotel", address: "60/1 Syganak St, Z05T6B0 Astana", price: 125,
+    location: "Yesil District, 9 min walk from Baiterek; connected to a shopping centre, near the Singing Fountains", info: ["Airport 20 min by car", "Check-in from 15:00 · check-out until 12:00", "Full-service spa, indoor pool and children's pool", "Breakfast buffet rated 8.8 by guests"] },
+];
 
 /* Customer support. demo: true = placeholder values, replace with the real support line before launch. */
 const CONTACT = {
@@ -565,7 +634,7 @@ const CONTACT = {
 
 /* Reviews. sample: true = example text until real pilot feedback is collected. */
 const REVIEWS = [
-  { name: "Example review", tour: "Capital Icons: City Walk", stars: 5, text: "Easy to follow, and the guide made the history of the new capital really interesting. The Baiterek deck was the highlight.", sample: true },
-  { name: "Example review", tour: "History and Independence", stars: 5, text: "Great mix of museum time and walking. Lunch and tickets were included, so we didn't have to think about anything.", sample: true },
+  { name: "Example review", tour: "Symbols of the Capital", stars: 5, text: "Easy to follow, and the guide made the history of the new capital really interesting. The Baiterek deck was the highlight.", sample: true },
+  { name: "Example review", tour: "From Akmola to Astana", stars: 5, text: "We finally saw the old part of the city. The minibus and lunch were included, so we didn't have to think about anything.", sample: true },
   { name: "Example review", tour: "Self-guided route", stars: 4, text: "The map and AR quizzes kept our kids busy. Would love more indoor stops for winter days.", sample: true },
 ];

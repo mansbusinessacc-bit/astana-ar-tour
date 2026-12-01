@@ -1,5 +1,24 @@
 # Astana AR Tour — Release notes
 
+## Build 0.4.0-pilot · 1 Dec 2026 · New 2-day guided packages (Tour Operations)
+
+- There are three themed guided tours, each **2 days · 1 night**: *Symbols of the Capital*, *History and Culture*, *From Akmola to Astana*.
+- Every package includes a minibus for all transfers, a guide for the whole tour, lunch on both days and 1 night at a partner hotel.
+- Partner hotels (guests choose one in the booking form):
+  - ibis Astana 3★ (~$43 / night)
+  - Altyn Eco Park 4★ (~$47)
+  - Sheraton Astana 5★ (~$125)
+- Each tour page has a day-by-day itinerary with times, how to get to each stop (minibus / walk / LRT) and the lunch venues with cuisine, price and hours. New venues: Farhi, Turfan, Na vostoke.
+- New sights for *From Akmola to Astana*: Merchant Kubrin's House, City Square (Old Square), Monument to Khan Kenesary, Atyrau pedestrian bridge. Their coordinates are approximate and need checking on site.
+- The booking stores the chosen hotel. The ticket shows both dates, the hotel and the 09:00 gathering time.
+- The guided route in the app is split into Day 1 / Day 2.
+- Tests: 40/40 automated checks pass, including 7 new tour checks.
+
+**Open items:**
+- *History and Culture*: the document has no day-by-day times yet. The page shows the planned sights with "Time TBC" and a note. Lunch venue: Na vostoke.
+- Package prices: "Price on request" until Finance confirms them. Hotel prices are shown per night from one public listing.
+- The partner discounts and the organiser checklist (minibus charter, lunch reservations) are internal. They are not shown on the public site.
+
 ## Build 0.3.0-pilot · 1 Dec 2026 · CX website evaluation report
 
 | CX recommendation | What changed |

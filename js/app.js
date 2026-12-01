@@ -271,7 +271,11 @@ function buildPlan() {
   const pkg = S.tour?.packageId ? PK[S.tour.packageId] : null;
   let totalKm = 0;
   if (pkg) {
-    pkg.timeline.forEach(it => items.push({ ...it, time: it.t }));
+    let curDay = 0;
+    pkg.timeline.forEach(it => {
+      if (it.day && it.day !== curDay) { curDay = it.day; items.push({ type: "day", title: pkg.days?.[it.day - 1]?.title || `Day ${it.day}`, sub: pkg.days?.[it.day - 1]?.sub || "" }); }
+      items.push({ ...it, time: it.t });
+    });
     for (let i = 1; i < S.route.length; i++) totalKm += pathKm(LM[S.route[i - 1]], LM[S.route[i]]);
     return { items, totalKm, endMin: null, pkg };
   }
@@ -397,7 +401,17 @@ function Home(v) {
       ${!storageOK ? `<div class="alert alert--warn"><span class="ic">⚠️</span><div>This browser blocks local storage (private mode?). Progress will be lost when you close the page.</div></div>` : ""}
       <section class="section">
         <div class="section-head"><h2>Our tours</h2><a href="#/guided">Compare all tours →</a></div>
+        <p class="small" style="margin:-4px 0 14px">Three themed guided tours — each 2 days and 1 night.</p>
         <div class="pkg-grid">${PACKAGES.map(tourTeaser).join("")}</div>
+      </section>
+      <section class="section">
+        <h2>Every tour includes</h2>
+        ${includedHTML()}
+      </section>
+      <section class="section">
+        <h2>Where you'll stay</h2>
+        <p class="small" style="margin:-4px 0 14px">Three partner hotels, one in each category — mid-priced, so the tours stay affordable.</p>
+        ${hotelCards(false)}
       </section>
       <section class="section">
         <h2>Your guide</h2>
@@ -554,20 +568,27 @@ function Recs(v) {
           </div><span class="muted">›</span>
         </button>`).join("") + `</div>` : `<p>No matches — try other interests.</p>`}
       <div class="section-title">Suggested routes</div>
-      <div class="pkg-grid">${pk.map(({ p, fits }, i) => pkgCard(p, i === 0 ? "Best match" : "", fits ? "" : "Longer than your time")).join("")}</div>
+      <div class="pkg-grid">${pk.map(({ p, fits }, i) => pkgCard(p, i === 0 ? "Best match" : "", p.hours >= 16 ? "2-day route — you can split it over two days" : fits ? "" : "Longer than your time")).join("")}</div>
     </div>
     <div class="sticky-bottom btn-row"><button class="btn btn--block" id="custom">Choose my own places →</button></div>`;
   $$(".place-row", v).forEach(b => b.onclick = () => go(`#/place/${b.dataset.id}`));
   $$("[data-use]", v).forEach(b => b.onclick = () => {
     const p = PK[b.dataset.use];
-    startTour({ kind: "independent", packageId: p.id }, p.timeline.filter(t => t.type === "stop").map(t => t.id));
+    startTour({ kind: "independent", packageId: p.id }, tourStopIds(p));
   });
   $("#custom", v).onclick = () => go("#/select");
 }
 const initials = (n) => n.split(" ").map(s => s[0]).join("").slice(0, 2);
 const TOUR_GRAD = { p1: "linear-gradient(135deg,#3b1fd4,#7b6cff)", p2: "linear-gradient(135deg,#0e7490,#22d3ee)", p3: "linear-gradient(135deg,#92400e,#f59e0b)" };
 const priceText = (p) => p.price ? `${p.price.toLocaleString("en-US")} ₸ per person` : "Price on request";
-const tourStops = (p) => p.timeline.filter(t => t.type === "stop").map(t => LM[t.id].name.replace(/ \(.*\)/, ""));
+const hotelFrom = () => Math.min(...HOTELS.map(h => h.price));
+const tourStops = (p) => [...new Set(p.timeline.filter(t => t.type === "stop").map(t => t.id))].map(id => LM[id].name.replace(/ \(.*\)/, ""));
+const tourStopIds = (p) => [...new Set(p.timeline.filter(t => t.type === "stop").map(t => t.id))];
+const howIcon = (h) => /minibus/i.test(h) ? "🚐" : /lrt/i.test(h) ? "🚈" : "🚶";
+function lunchVenues(it) {
+  const z = LUNCH_ZONES[it.zone];
+  return it.venues ? z.venues.filter(v => it.venues.some(n => v.name.startsWith(n))) : z.venues;
+}
 
 /* Card for one tour (home page, tours page) */
 function tourTeaser(p) {
@@ -577,9 +598,9 @@ function tourTeaser(p) {
         <span class="chip">${p.theme}</span><h3>${p.title}</h3>
       </div>
       <div class="pkg-card__body">
-        <div class="facts-row"><span>⏱ ${p.duration}</span><span>🕙 Starts ${p.startTimes[0]}</span><span>👥 ${p.groupSize}</span></div>
-        <ul class="ticks">${p.highlights.slice(0, 3).map(h => `<li>${h}</li>`).join("")}</ul>
-        <div class="price-row"><b>${priceText(p)}</b>${p.noMondays ? `<span class="chip badge-warn">No Mondays</span>` : ""}</div>
+        <div class="facts-row"><span>🗓 ${p.duration}</span><span>🚐 Minibus</span><span>🍽 Lunch both days</span></div>
+        <ul class="ticks">${p.highlights.map(h => `<li>${h}</li>`).join("")}</ul>
+        <div class="price-row"><span><b>${priceText(p)}</b><span class="small muted" style="display:block">Hotel from ~$${hotelFrom()} / night</span></span>${p.noMondays ? `<span class="chip badge-warn">No Monday starts</span>` : ""}</div>
         <button class="btn btn--block" data-tour="${p.id}">View details & book</button>
       </div>
     </div>`;
@@ -594,12 +615,50 @@ function pkgCard(p, best, warn) {
         <span class="chip">${p.theme}</span><h3>${p.title}</h3>
       </div>
       <div class="pkg-card__body">
-        <div class="facts-row"><span>⏱ ${p.duration}</span><span>📍 ${stops.length} stops</span><span>🚶 ${p.transport.split(",")[0]}</span></div>
+        <div class="facts-row"><span>🗓 ${p.duration}</span><span>📍 ${stops.length} stops</span></div>
         <p class="small muted" style="margin-bottom:12px">${stops.join(" → ")}</p>
-        ${warn ? `<p class="small" style="color:var(--warn);margin-bottom:10px">⚠️ ${warn}</p>` : ""}
+        ${warn ? `<p class="small" style="color:var(--warn);margin-bottom:10px">ℹ️ ${warn}</p>` : ""}
         <button class="btn btn--block btn--ghost" data-use="${p.id}">Use this route</button>
       </div>
     </div>`;
+}
+/* Itinerary by day (tour page) */
+function itinItem(it) {
+  let name, sub = "";
+  if (it.type === "meet") name = it.text;
+  else if (it.type === "stop") { const l = LM[it.id]; name = it.name || l.name; sub = l.desc; }
+  else if (it.type === "lunch") {
+    const vs = lunchVenues(it);
+    name = `Lunch · ${vs.map(v => v.name).join(" or ")}`;
+    sub = vs.map(v => `<span class="venue-line"><b>${v.name}</b> · ${v.cuisine} · ${v.price} · ${v.hours} · ${v.addr}</span>`).join("");
+  } else name = "LRT ride";
+  return `<li class="itin--${it.type}"><span class="itin__t">${it.t}</span><div>
+      ${it.how ? `<div class="itin__how">${howIcon(it.how)} ${it.how}</div>` : ""}
+      <b>${name}</b>${it.dur ? ` <span class="itin__dur">${it.dur}</span>` : ""}
+      ${sub ? `<p class="small">${sub}</p>` : ""}</div></li>`;
+}
+function itineraryHTML(p) {
+  return p.days.map((d, i) => `
+    <div class="day-block">
+      <div class="day-block__head"><span class="day-pill">Day ${i + 1}</span><div><b>${d.title}</b><div class="small muted">${d.sub}</div></div></div>
+      <ol class="itin">${p.timeline.filter(it => it.day === i + 1).map(itinItem).join("")}</ol>
+    </div>`).join("");
+}
+function includedHTML() {
+  return `<div class="incl-icons">${PACKAGE_INCLUDED.map(x => `<div class="incl-icon"><span>${x.icon}</span><b>${x.title}</b><small>${x.text}</small></div>`).join("")}</div>`;
+}
+function hotelCards(selectable) {
+  return `<div class="hotel-grid">${HOTELS.map((h, i) => `
+    <label class="hotel ${selectable ? "hotel--pick" : ""}">
+      ${selectable ? `<input type="radio" name="hotel" value="${h.id}" ${i === 0 ? "checked" : ""}>` : ""}
+      <div class="hotel__top"><span class="hotel__tier">${h.tier}</span><span class="hotel__stars" aria-label="${h.stars} stars">${"★".repeat(h.stars)}</span></div>
+      <b class="hotel__name">${h.name}</b>
+      <div class="small muted">${h.address}</div>
+      <div class="hotel__price">from ~$${h.price}<span> / night</span></div>
+      <p class="small">${h.location}</p>
+      <ul class="ticks">${h.info.map(x => `<li>${x}</li>`).join("")}</ul>
+    </label>`).join("")}</div>
+    <p class="small muted" style="margin-top:8px">Hotel prices are per night from one public listing. The itinerary is the same for every guest — only the hotel level and the price change.</p>`;
 }
 function guideCard(compact) {
   const g = GUIDE;
@@ -762,6 +821,8 @@ function RouteMap(v) {
 
   let stopNo = 0;
   const tl = plan.items.map(it => {
+    if (it.type === "day") return `<div class="day-sep"><b>${it.title}</b><span>${it.sub}</span></div>`;
+    if (it.type === "meet") return tlRow(`<div class="tl-dot aux">🕘</div>`, `<div class="tl-card"><div class="tl-time">${it.time}</div><h3>${it.text}</h3><p class="small">${plan.pkg.meeting}</p></div>`);
     if (it.type === "leg") return `<div class="leg">${it.icon} <b>${it.label}</b> · ${km(it.d)} · ~${it.min} min</div>`;
     if (it.type === "lunch") {
       const z = LUNCH_ZONES[it.zone];
@@ -770,8 +831,8 @@ function RouteMap(v) {
           <div class="tl-time">${it.time} · Lunch break</div>
           <h3>${z.name}</h3>
           ${it.story ? `<p class="small">${it.story}</p>` : `<p class="small">Three choices nearby${it.dist ? ` · ~${km(it.dist)} from the previous stop` : ""}.</p>`}
-          ${z.venues.map(ven => `<div class="venue"><b>${ven.name}</b> · <span class="muted">${ven.type}</span><br>${ven.cuisine}<br>💳 ${ven.price} · 🕒 ${ven.hours} · 📍 ${ven.addr}</div>`).join("")}
-          ${it.next ? `<div class="leg">➡️ ${it.next}</div>` : ""}
+          ${lunchVenues(it).map(ven => `<div class="venue"><b>${ven.name}</b> · <span class="muted">${ven.type}</span><br>${ven.cuisine}<br>💳 ${ven.price} · 🕒 ${ven.hours} · 📍 ${ven.addr}</div>`).join("")}
+          ${it.how ? `<div class="leg">${howIcon(it.how)} ${it.how}</div>` : it.next ? `<div class="leg">➡️ ${it.next}</div>` : ""}
         </div>`);
     }
     if (it.type === "lrt") {
@@ -782,22 +843,23 @@ function RouteMap(v) {
           <h3>Tarlan Astana light rail</h3>
           <p class="small">Opened 16 May 2026 · 18 stations · 22.4 km · fully driverless · renamed Tarlan Astana in July 2026.</p>
           <div class="tl-actions"><button class="btn btn--sm ${doneLrt ? "btn--ok" : ""}" data-lrt ${doneLrt ? "disabled" : ""}>${doneLrt ? "✓ LRT bonus earned" : `I took the LRT · +${POINTS.lrt} ★`}</button></div>
-          ${it.next ? `<div class="leg">➡️ ${it.next}</div>` : ""}
+          ${it.how ? `<div class="leg">${howIcon(it.how)} ${it.how}</div>` : it.next ? `<div class="leg">➡️ ${it.next}</div>` : ""}
         </div>`);
     }
     stopNo++;
     const l = LM[it.id], vis = S.visited[it.id], isNext = it.id === nxt;
     return tlRow(`<div class="tl-dot ${vis ? "visited" : isNext ? "next" : ""}">${vis ? "✓" : stopNo}</div>`, `
+      ${it.how ? `<div class="leg" style="padding-top:0">${howIcon(it.how)} ${it.how}</div>` : ""}
       <div class="tl-card ${isNext ? "is-next" : ""} ${vis ? "is-visited" : ""}">
         <div class="tl-time">${it.time}${isNext ? " · NEXT STOP" : ""}${vis ? " · visited" : ""}</div>
-        <h3>${l.emoji} ${l.name}</h3>
+        <h3>${l.emoji} ${it.name || l.name}</h3>
+        ${it.dur ? `<div class="small muted" style="margin:-2px 0 6px">${it.dur}</div>` : ""}
         <div class="chips">${chips(l, 2)}${badges(l)}</div>
         <div class="tl-actions">
           <button class="btn btn--sm btn--ghost" data-card="${l.id}">Details</button>
           <button class="btn btn--sm" data-ar="${l.id}">📷 AR scan</button>
           ${vis ? `<button class="btn btn--sm btn--ok" disabled>✓ Visited</button>` : `<button class="btn btn--sm btn--outline" data-visit="${l.id}">Mark visited</button>`}
         </div>
-        ${it.next && plan.pkg ? `<div class="leg">➡️ ${it.next}</div>` : ""}
       </div>`);
   }).join("");
 
@@ -1210,36 +1272,39 @@ function Guided(v, pid) {
   if (!pid) {
     const mine = [...S.bookings].reverse();
     const row = (label, fn) => `<tr><th scope="row">${label}</th>${PACKAGES.map(p => `<td>${fn(p)}</td>`).join("")}</tr>`;
+    const lunchByDay = (p) => p.days.map((d, i) => `Day ${i + 1}: ${p.timeline.filter(it => it.day === i + 1 && it.type === "lunch").map(it => lunchVenues(it).map(x => x.name).join(" / ")).join("")}`).join("<br>");
     v.innerHTML = `
       <div class="page">
         ${mine.length ? `<section class="section" style="margin-top:0"><h2>My bookings</h2>
           <div class="grid-list">${mine.map(b => `<button class="place-row" data-ref="${b.ref}">
             <div class="thumb" style="background:#efecff">🎫</div>
-            <div class="place-row__body"><b>${PK[b.packageId].title}</b><div class="meta">${b.ref} · ${b.date} · ${b.time} · ${b.people} people</div>
+            <div class="place-row__body"><b>${PK[b.packageId]?.title || "Tour"}</b><div class="meta">${b.ref} · ${b.date} · ${b.people} people</div>
             <div class="chips">${statusChip(b)}${b.test ? `<span class="chip">TEST</span>` : ""}</div></div><span class="muted">›</span></button>`).join("")}</div></section>` : ""}
         <section class="section" style="${mine.length ? "" : "margin-top:0"}">
-          <h2>Guided tours</h2>
-          <p style="margin:4px 0 14px">Every tour is led by our guide ${GUIDE.name}. Pick a tour, choose a date and you're done — no planning needed.</p>
+          <h2>Guided tours · 2 days, 1 night</h2>
+          <p style="margin:4px 0 14px">Three themed tours led by our guide ${GUIDE.name}. Pick a tour, choose your hotel and a date — we take care of the rest.</p>
           <div class="pkg-grid">${PACKAGES.map(tourTeaser).join("")}</div>
         </section>
+        <section class="section"><h2>Every tour includes</h2>${includedHTML()}</section>
         <section class="section">
           <h2>Compare tours</h2>
           <div class="table-wrap"><table class="compare">
             <thead><tr><th></th>${PACKAGES.map(p => `<th scope="col">${p.title}</th>`).join("")}</tr></thead>
             <tbody>
-              ${row("Price", p => `<b>${priceText(p)}</b>`)}
+              ${row("Price", p => `<b>${priceText(p)}</b><div class="small muted">Hotel from ~$${hotelFrom()} / night</div>`)}
               ${row("Duration", p => p.duration)}
-              ${row("Start", p => `${p.startTimes.join(", ")} · ${p.days}`)}
-              ${row("Area", p => p.area)}
-              ${row("Getting around", p => p.transport)}
-              ${row("Walking", p => p.walking)}
-              ${row("Stops", p => tourStops(p).join(", "))}
+              ${row("Theme", p => p.theme)}
+              ${row("Day 1", p => p.days[0].sub)}
+              ${row("Day 2", p => p.days[1].sub)}
+              ${row("Lunch", lunchByDay)}
+              ${row("Start", p => `Gathering ${p.startTimes[0]} · ${p.startDays}`)}
               ${row("Included", p => p.included.join("; "))}
               ${row("Not included", p => p.notIncluded.join("; "))}
               ${row("", p => `<button class="btn btn--sm" data-tour="${p.id}">View & book</button>`)}
             </tbody>
           </table></div>
         </section>
+        <section class="section"><h2>Where you'll stay</h2>${hotelCards(false)}</section>
         <section class="section"><h2>Your guide</h2>${guideCard()}</section>
       </div>`;
     $$("[data-tour]", v).forEach(b => b.onclick = () => go(`#/guided/${b.dataset.tour}`));
@@ -1255,33 +1320,28 @@ function Guided(v, pid) {
       <div class="tour-head__in">
         <span class="chip">${p.theme}</span>
         <h1>${p.title}</h1>
-        <div class="facts-row facts-row--light"><span>⏱ ${p.duration}</span><span>🕙 Starts ${p.startTimes[0]}</span><span>📅 ${p.days}</span><span>👥 ${p.groupSize}</span></div>
-        <div class="tour-head__price"><b>${priceText(p)}</b><a class="btn btn--white" href="#book" id="toBook">Book this tour</a></div>
+        <div class="facts-row facts-row--light"><span>🗓 ${p.duration}</span><span>🕘 Gathering ${p.startTimes[0]}</span><span>🚐 Minibus</span><span>🍽 Lunch both days</span></div>
+        <div class="tour-head__price"><span><b>${priceText(p)}</b><span class="small" style="display:block;opacity:.85">Hotel from ~$${hotelFrom()} / night</span></span><a class="btn btn--white" href="#book" id="toBook">Book this tour</a></div>
       </div>
     </section>
     <div class="page page--narrow">
       <section class="section" style="margin-top:0"><h2>Overview</h2><p>${p.desc}</p></section>
       <section class="section"><h2>What you'll do</h2><ul class="ticks">${p.activities.map(a => `<li>${a}</li>`).join("")}</ul></section>
       <section class="section"><h2>Itinerary</h2>
-        <ol class="itin">${p.timeline.map(it => {
-          const name = it.type === "stop" ? LM[it.id].name : it.type === "lunch" ? `Lunch · ${LUNCH_ZONES[it.zone].name}` : "LRT ride";
-          const sub = it.type === "stop" ? LM[it.id].desc : it.type === "lunch" ? LUNCH_ZONES[it.zone].venues.map(x => x.name).join(", ") : "Tarlan Astana light rail — 18 stations, driverless";
-          return `<li><span class="itin__t">${it.t}</span><div><b>${name}</b><p class="small">${sub}</p></div></li>`;
-        }).join("")}</ol>
+        ${p.draft ? `<div class="alert alert--info" style="margin-bottom:12px"><span class="ic">🕘</span><div>Exact times for this tour are being finalised by Tour Operations. The order of sights may change slightly.</div></div>` : ""}
+        ${itineraryHTML(p)}
       </section>
       <section class="section"><h2>What's included</h2>
-        <div class="incl-grid">
-          <div class="card card--flat"><h3>✓ Included</h3><ul class="ticks">${p.included.map(x => `<li>${x}</li>`).join("")}</ul></div>
-          <div class="card card--flat"><h3>✕ Not included</h3><ul class="crosses">${p.notIncluded.map(x => `<li>${x}</li>`).join("")}</ul></div>
-        </div>
+        ${includedHTML()}
+        <div class="card card--flat" style="margin-top:12px"><h3>✕ Not included</h3><ul class="crosses">${p.notIncluded.map(x => `<li>${x}</li>`).join("")}</ul></div>
       </section>
       <section class="section"><h2>Meeting point</h2>
-        <div class="card card--flat info-row"><span class="ic">📍</span><span><b>${p.meeting}</b><br><span class="small muted">Start ${p.startTimes[0]}. Please arrive 10 minutes early.</span></span></div>
+        <div class="card card--flat info-row"><span class="ic">📍</span><span><b>${p.meeting}</b><br><span class="small muted">Gathering at ${p.startTimes[0]} on both days. Please be in the lobby 10 minutes early.</span></span></div>
       </section>
       <section class="section"><h2>Your guide</h2>${guideCard()}</section>
       <section class="section"><h2>Good to know</h2>
         <ul class="ticks">
-          ${p.noMondays ? `<li>No tours on Mondays — the National Museum is closed.</li>` : ""}
+          ${p.noMondays ? `<li>The tour can't start on a Monday — the National Museum is closed.</li>` : ""}
           <li>${p.walking}. Wear comfortable shoes and dress for the weather.</li>
           <li>Cold days: ${p.coldSwap}</li>
           <li>Bring your phone with camera and location on for the AR scans.</li>
@@ -1290,23 +1350,27 @@ function Guided(v, pid) {
 
       <section class="section" id="book"><h2>Book this tour</h2>
       <form class="card stack" id="bookForm" novalidate>
+        <div class="field"><label>1. Choose your stay (1 night)</label>${hotelCards(true)}</div>
         <div class="form-grid">
-          <div class="field"><label for="date">Date</label><input type="date" id="date" min="${iso(new Date())}" value="${iso(tomorrow)}" required></div>
-          <div class="field"><label for="people">People</label><select id="people">${Array.from({ length: 15 }, (_, i) => `<option ${i === 1 ? "selected" : ""}>${i + 1}</option>`).join("")}</select></div>
+          <div class="field"><label for="date">2. Day 1 date</label><input type="date" id="date" min="${iso(new Date())}" value="${iso(tomorrow)}" required></div>
+          <div class="field"><label for="people">People</label><select id="people">${Array.from({ length: 20 }, (_, i) => `<option ${i === 1 ? "selected" : ""}>${i + 1}</option>`).join("")}</select></div>
         </div>
         <div class="field" ${p.startTimes.length > 1 ? "" : "hidden"}><label for="time">Start time</label><select id="time">${p.startTimes.map(t => `<option>${t}</option>`).join("")}</select></div>
-        <div class="field"><label for="name">Your name</label><input id="name" autocomplete="name" placeholder="e.g. Aruzhan Sadykova"><div class="field-err" data-for="name"></div></div>
+        <div class="field"><label for="name">3. Your name</label><input id="name" autocomplete="name" placeholder="e.g. Aruzhan Sadykova"><div class="field-err" data-for="name"></div></div>
         <div class="field"><label for="phone">Phone (WhatsApp)</label><input id="phone" type="tel" autocomplete="tel" placeholder="+7 701 123 45 67"><div class="field-err" data-for="phone"></div></div>
         <div class="field"><label for="email">Email (optional)</label><input id="email" type="email" autocomplete="email" placeholder="name@example.com"><div class="field-err" data-for="email"></div></div>
-        <div class="summary-line"><span>${p.title} · starts ${p.startTimes[0]}</span><b>${priceText(p)}</b></div>
+        <div class="summary-line"><span>${p.title} · 2 days, 1 night · <b id="stayLbl"></b></span><b>${priceText(p)}</b></div>
         <div id="formMsg"></div>
         <button class="btn btn--block" id="confirm" type="submit">Confirm booking</button>
-        <p class="small muted" style="text-align:center">No payment now. Questions? Call <a href="tel:${CONTACT.phone.replace(/\s/g, "")}">${CONTACT.phone}</a> or <a href="#/contact">contact us</a>.</p>
+        <p class="small muted" style="text-align:center">No payment now — we confirm the price with you. Questions? Call <a href="tel:${CONTACT.phone.replace(/\s/g, "")}">${CONTACT.phone}</a> or <a href="#/contact">contact us</a>.</p>
       </form>
       </section>
     </div>`;
 
   $("#toBook", v).onclick = (e) => { e.preventDefault(); $("#book", v).scrollIntoView({ behavior: "smooth" }); };
+  const stay = () => HOTELS.find(h => h.id === ($('input[name="hotel"]:checked', v)?.value)) || HOTELS[0];
+  const showStay = () => { const h = stay(); $("#stayLbl", v).textContent = `${h.name} ${"★".repeat(h.stars)}`; };
+  $$('input[name="hotel"]', v).forEach(r => r.onchange = showStay); showStay();
   const f = $("#bookForm", v);
   const dateProblem = () => {
     const val = $("#date", v).value;
@@ -1318,7 +1382,7 @@ function Guided(v, pid) {
       const now = new Date();
       if (now.getHours() * 60 + now.getMinutes() > hh * 60 + mm - 30) return "Today's tour starts too soon to book. Please choose another day.";
     }
-    if (p.noMondays && d.getDay() === 1) return "This tour does not run on Mondays (the National Museum is closed). Please choose another day.";
+    if (p.noMondays && d.getDay() === 1) return "This tour can't start on a Monday (the National Museum is closed). Please choose another day.";
     return null;
   };
   const showDate = () => {
@@ -1349,7 +1413,7 @@ function Guided(v, pid) {
       }
       const b = {
         ref: "AT-" + Date.now().toString(36).slice(-4).toUpperCase() + Math.random().toString(36).slice(2, 4).toUpperCase(),
-        packageId: p.id, date: $("#date", v).value, time: $("#time", v).value, people: +$("#people", v).value,
+        packageId: p.id, date: $("#date", v).value, time: $("#time", v).value, people: +$("#people", v).value, hotel: stay().id,
         name: $("#name", v).value.trim(), phone: $("#phone", v).value.trim(), email: $("#email", v).value.trim(),
         status: "confirmed", createdAt: Date.now(), test: !!S.settings.testMode, checks: {},
       };
@@ -1364,7 +1428,11 @@ function Booking(v, ref) {
   if (!b) return go("#/guided");
   const p = PK[b.packageId];
   const cancelled = b.status === "cancelled";
-  const dateStr = new Date(b.date + "T00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  if (!p) return go("#/guided");
+  const fmtD = (d) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  const d1 = new Date(b.date + "T00:00"), d2 = new Date(d1); d2.setDate(d2.getDate() + 1);
+  const dateStr = `${fmtD(d1)} – ${fmtD(d2)} ${d2.getFullYear()}`;
+  const hotel = HOTELS.find(h => h.id === b.hotel);
   v.innerHTML = `
     <div class="pad stack">
       ${cancelled ? `<div class="alert alert--warn"><span class="ic">✕</span><div>This booking was cancelled.</div></div>` : ""}
@@ -1376,12 +1444,13 @@ function Booking(v, ref) {
           <div><b>${p.guide.name}</b><span style="color:rgba(255,255,255,.7)">Your guide · ${p.guide.languages.join(" · ")} · phone on tour day</span></div>
         </div>
         <div class="row">
-          <div><span>Date</span><b>${dateStr}</b></div>
-          <div><span>Start</span><b>${b.time} (arrive 10 min early)</b></div>
+          <div><span>Dates (2 days, 1 night)</span><b>${dateStr}</b></div>
+          <div><span>Gathering</span><b>${b.time} in the hotel lobby, both days</b></div>
           <div><span>Travellers</span><b>${b.people}</b></div>
           <div><span>Price</span><b>${priceText(p)}</b></div>
         </div>
         <div class="row" style="grid-template-columns:1fr">
+          <div><span>Stay (1 night)</span><b>${hotel ? `${hotel.name} · ${"★".repeat(hotel.stars)} · ${hotel.address}` : "To be confirmed"}</b></div>
           <div><span>Lead traveller</span><b>${esc(b.name || "—")} · ${esc(b.phone || "—")}</b></div>
           <div><span>Meeting point</span><b>${p.meeting}</b></div>
         </div>
@@ -1404,7 +1473,7 @@ function Booking(v, ref) {
     </div>`;
   $$("[data-ck]", v).forEach(c => c.onchange = () => { b.checks = { ...(b.checks || {}), [c.dataset.ck]: c.checked }; save(); });
   const sg = $("#startGuided", v);
-  if (sg) sg.onclick = () => startTour({ kind: "guided", packageId: p.id, bookingRef: b.ref }, p.timeline.filter(t => t.type === "stop").map(t => t.id));
+  if (sg) sg.onclick = () => startTour({ kind: "guided", packageId: p.id, bookingRef: b.ref }, tourStopIds(p));
   const ag = $("#again", v); if (ag) ag.onclick = () => go(`#/guided/${p.id}`);
   const cc = $("#cancel", v);
   if (cc) cc.onclick = () => {
@@ -1414,8 +1483,8 @@ function Booking(v, ref) {
     save(); toast("Booking cancelled"); router();
   };
   $("#copy", v).onclick = async () => {
-    const text = [`Booking ${b.ref}${b.test ? " (TEST)" : ""} — ${b.status}`, `Tour: ${p.title}`, `Date: ${b.date} ${b.time}`,
-      `Travellers: ${b.people}`, `Lead: ${b.name} · ${b.phone}${b.email ? " · " + b.email : ""}`, `Meeting point: ${p.meeting}`,
+    const text = [`Booking ${b.ref}${b.test ? " (TEST)" : ""} — ${b.status}`, `Tour: ${p.title}`, `Dates: ${dateStr}, gathering ${b.time}`,
+      `Travellers: ${b.people}`, `Stay: ${hotel ? hotel.name + " (" + hotel.stars + "★)" : "-"}`, `Lead: ${b.name} · ${b.phone}${b.email ? " · " + b.email : ""}`, `Meeting point: ${p.meeting}`,
       `Created: ${new Date(b.createdAt).toLocaleString("en-GB")}`, `Build: ${APP_VERSION}`].join("\n");
     try { await navigator.clipboard.writeText(text); toast("Copied — paste it to Sales"); }
     catch (e) { prompt("Copy the booking details:", text); }
