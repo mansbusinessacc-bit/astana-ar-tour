@@ -279,14 +279,14 @@ function buildPlan() {
     for (let i = 1; i < S.route.length; i++) totalKm += pathKm(LM[S.route[i - 1]], LM[S.route[i]]);
     return { items, totalKm, endMin: null, pkg };
   }
-  let t = START_MIN;
+  let t = S.startMin || START_MIN;
   let lunchDone = S.answers.time === "2" || S.route.length < 3;
   S.route.forEach((id, i) => {
     const l = LM[id];
     items.push({ type: "stop", id, time: `${fmt(t)}–${fmt(t + l.visitMin)}` });
     t += l.visitMin;
     const next = S.route[i + 1];
-    if (!lunchDone && next && t >= 12 * 60 + 15) {
+    if (!lunchDone && next && t >= 12 * 60 + 15 && t <= 15 * 60) {
       const nz = nearestZone(l);
       items.push({ type: "lunch", zone: nz.z.id, dist: nz.d, time: `${fmt(t + 10)}–${fmt(t + 55)}` });
       t += 55; lunchDone = true;
@@ -338,6 +338,7 @@ const SCREENS = {
   booking: { n: 9, title: "Your booking", render: Booking },
   summary: { n: 10, title: "Route summary", render: Summary },
   contact: { n: 0, title: "Contact & support", render: ContactPage },
+  help:    { n: 0, title: "How to use", render: HelpPage },
 };
 
 function router() {
@@ -349,7 +350,7 @@ function router() {
   document.body.classList.toggle("test-mode", !!S.settings.testMode);
   document.body.dataset.screen = SCREENS[name] ? name : "home";
   document.body.dataset.arg = arg ? "1" : "";
-  $$("#siteNav [data-nav]").forEach(a => a.classList.toggle("is-on", a.dataset.nav === (name === "recs" || name === "select" || name === "mode" ? "quiz" : name === "booking" ? "guided" : name === "summary" || name === "place" ? "map" : name)));
+  $$("#siteNav [data-nav], #tabbar [data-nav]").forEach(a => a.classList.toggle("is-on", a.dataset.nav === (name === "recs" || name === "select" || name === "mode" ? "quiz" : name === "booking" ? "guided" : name === "summary" || name === "place" ? "map" : name)));
   $("#topbar").classList.toggle("is-hidden", scr.bar === false);
   $("#backBtn").classList.toggle("is-hidden", scr.back === false);
   $("#screenTag").textContent = `Screen ${scr.n}`;
@@ -452,6 +453,53 @@ function Home(v) {
     $("#tmode", v).onchange = (e) => { S.settings.testMode = e.target.checked; save(); router(); };
     $("#tsim", v).onchange = (e) => { S.settings.sim = e.target.value; save(); toast(`Simulation: ${SIMS[e.target.value]}`); };
   }
+}
+
+function HelpPage(v) {
+  const steps = (items) => `<ol class="help-steps">${items.map(x => `<li>${x}</li>`).join("")}</ol>`;
+  v.innerHTML = `
+    <div class="page page--narrow">
+      <section class="section" style="margin-top:0">
+        <h2>How to use Astana AR Tour</h2>
+        <p>Three things you can do. Follow the steps — button names are shown in <b>bold</b>, exactly as on the screen.</p>
+      </section>
+      <section class="section help-card">
+        <h3>🧑‍🏫 Book a guided tour (2 days, 1 night)</h3>
+        ${steps([
+          "Open <b>Tours</b> (bottom menu on a phone, top menu on a computer).",
+          "Compare the three tours and tap <b>View details & book</b>.",
+          "Check the day-by-day plan, then tap <b>Book this tour</b>.",
+          "Choose your hotel (3★, 4★ or 5★), the date and the number of people. Enter your name and phone and tap <b>Confirm booking</b>.",
+          "You get a ticket with a booking number. On tour day tap <b>▶ Start guided tour</b>.",
+        ])}
+        <a class="btn btn--sm" href="#/guided">Go to tours</a>
+      </section>
+      <section class="section help-card">
+        <h3>🧭 Explore on your own</h3>
+        ${steps([
+          "Open <b>Plan route</b> and answer 3 questions: time, interests, transport.",
+          "Tap <b>Generate Recommendations</b>, then <b>Use this route</b> or <b>Choose my own places</b>.",
+          "On <b>My route</b> pick your start time — the plan updates automatically.",
+          "Tap <b>Navigate</b> to walk to the next stop (orange on the map).",
+          "At the place tap <b>📷 AR scan</b>. When you finish, open <b>Finish · summary</b> to see your stamps and points.",
+        ])}
+        <a class="btn btn--sm" href="#/quiz">Plan my route</a>
+      </section>
+      <section class="section help-card">
+        <h3>📷 AR scan, step by step</h3>
+        ${steps([
+          "Stand at the scan spot shown on the place card (Baiterek, Khan Shatyr and the Main Mosque check your location).",
+          "Allow the camera and location when the browser asks.",
+          "Follow the 3-step checklist on the camera screen and tap <b>◉ Scan landmark</b>.",
+          "Read the story, take an AR photo for the photo challenge, then answer the quiz.",
+          "If it doesn't work: tap <b>Retry</b>, or <b>Skip scan</b> — you still get the story, the quiz and the stamp.",
+        ])}
+      </section>
+      <section class="section help-card">
+        <h3>Still stuck?</h3>
+        <p class="small">Call or message us — details on the <a href="#/contact">Contact</a> page. Emergency: <a href="tel:112"><b>112</b></a>.</p>
+      </section>
+    </div>`;
 }
 
 function ContactPage(v) {
@@ -817,7 +865,8 @@ function RouteMap(v) {
   const month = new Date().getMonth();
   const cold = month >= 10 || month <= 2;
   const indoorOnRoute = S.route.filter(id => LM[id].indoor).map(id => LM[id].name);
-  const overBudget = !guided && !plan.pkg && plan.endMin && (plan.endMin - START_MIN) > TIME_BUDGET[S.answers.time] + 30;
+  const startMin = S.startMin || START_MIN;
+  const overBudget = !guided && !plan.pkg && plan.endMin && (plan.endMin - startMin) > TIME_BUDGET[S.answers.time] + 30;
 
   let stopNo = 0;
   const tl = plan.items.map(it => {
@@ -873,6 +922,13 @@ function RouteMap(v) {
       <div class="progress__bar"><i style="width:${pct}%"></i></div>
     </div>
     <div class="pad stack">
+      ${nxt && !S.settings.hideSteps ? `<div class="howto" id="howto">
+        <div class="howto__head"><b>What to do now</b><button class="linklike" id="hideHowto">Got it, hide</button></div>
+        <ol>
+          <li><b>Go:</b> tap <b>Navigate</b> to walk to <b>${LM[nxt].name}</b>.</li>
+          <li><b>Scan:</b> at the place tap <b>📷 AR scan</b> and point the camera at it.</li>
+          <li><b>Play:</b> answer the quiz to earn ★ and collect a stamp.</li>
+        </ol></div>` : ""}
       ${nxt ? `<div class="nav-card" id="navCard"></div>` : ""}
       ${!storageOK ? `<div class="alert alert--warn"><span class="ic">⚠️</span><div>Progress can't be saved in this browser (private mode?). Keep this tab open.</div></div>` : ""}
       ${guided ? `<div class="alert alert--info"><span class="ic">🧑‍🏫</span><div><b>${plan.pkg.guide.name}</b> leads the route and tells the stories. Use the app for AR scans and mini-tasks (${POINTS.quest} ★ each).</div></div>` : ""}
@@ -882,8 +938,9 @@ function RouteMap(v) {
         <li>🚸 Cross only at marked crossings or underpasses.</li>
         <li>📞 Need help? <a href="#/contact">Contact support</a> · Emergency <a href="tel:112">112</a></li>
       </ul></details>
-      ${overBudget ? `<div class="alert alert--warn"><span class="ic">⏳</span><div>This route takes about ${Math.round((plan.endMin - START_MIN) / 60 * 10) / 10} h — longer than your time. Remove a stop or change transport.</div></div>` : ""}
-      <div class="section-title" style="margin-top:8px">${plan.pkg ? "Predefined route" : "Your generated route"} · start 10:00${plan.endMin ? ` · end ~${fmt(plan.endMin)}` : ""}</div>
+      ${overBudget ? `<div class="alert alert--warn"><span class="ic">⏳</span><div>This route takes about ${Math.round((plan.endMin - startMin) / 60 * 10) / 10} h — longer than your time. Remove a stop or change transport.</div></div>` : ""}
+      <div class="section-title" style="margin-top:8px">${plan.pkg ? "Predefined route" : "Your generated route"}${plan.endMin ? ` · ${fmt(startMin)}–${fmt(plan.endMin)}` : ""}</div>
+      ${!plan.pkg ? `<div class="start-row"><label for="startAt">🕘 Start at</label><select id="startAt">${Array.from({ length: 15 }, (_, i) => 8 * 60 + i * 30).map(m => `<option value="${m}" ${m === startMin ? "selected" : ""}>${fmt(m)}</option>`).join("")}</select><span class="small muted">All times update automatically</span></div>` : ""}
       <div class="timeline">${tl}</div>
       <div class="btn-row">
         ${!guided && !plan.pkg ? `<button class="btn btn--outline" id="edit">Edit places</button>` : ""}
@@ -922,6 +979,8 @@ function RouteMap(v) {
     else if (t.hasAttribute("data-lrt")) { award("lrt", POINTS.lrt, "LRT leg bonus"); router(); }
   });
   $("#finish", v).onclick = () => go("#/summary");
+  const hh = $("#hideHowto", v); if (hh) hh.onclick = () => { S.settings.hideSteps = true; save(); $("#howto", v).remove(); };
+  const sa = $("#startAt", v); if (sa) sa.onchange = () => { S.startMin = +sa.value; save(); toast(`Start time: ${fmt(S.startMin)}`); router(); };
   const edit = $("#edit", v); if (edit) edit.onclick = () => { S.selected = [...S.route]; save(); go("#/select"); };
   $("#locate", v).onclick = () => locateMe();
 }
@@ -1068,6 +1127,7 @@ function AR(v, id) {
         <b>${l.name}</b><span class="ar-mode" id="arMode">Starting camera…</span>
       </div>
       <div class="ar-banner" id="camBanner" hidden></div>
+      <ol class="ar-steps" id="arSteps"></ol>
       <div class="reticle" id="reticle"><i></i><i></i><i></i><i></i><div class="scanline"></div></div>
       <div class="ar-turn" id="arTurn" hidden>➤</div>
       <div class="ar-hint" id="hint">Point your camera at <b>${l.name}</b></div>
@@ -1099,7 +1159,7 @@ function AR(v, id) {
       if (!document.body.contains(video)) { stream.getTracks().forEach(t => t.stop()); return; }
       camStream = stream; video.srcObject = stream; video.style.display = "block";
       $("#fallback", v).style.display = "none"; usingCamera = true;
-      modeEl.textContent = "Live camera"; camBanner(null);
+      modeEl.textContent = "Live camera"; camBanner(null); R ? liveHint() : renderSteps(null);
     } catch (e) {
       if (!document.body.contains(video)) return;
       usingCamera = false; video.style.display = "none"; $("#fallback", v).style.display = "grid";
@@ -1124,9 +1184,19 @@ function AR(v, id) {
     }
     return { ok: true };
   }
+  function renderSteps(r) {
+    const el = $("#arSteps", v); if (!el || revealed) return;
+    const atSpot = !R || (r && (r.ok || r.kind === "turn"));
+    const spotText = !R ? "Stand in front of the landmark" : atSpot ? "You are at the scan spot" : r && r.kind === "far" ? r.t : r && (r.kind === "gps" || r.kind === "weak") ? r.t : "Go to the scan spot";
+    el.innerHTML = `
+      <li class="${atSpot ? "done" : "now"}"><span>${atSpot ? "✓" : "1"}</span>${spotText}</li>
+      <li class="${usingCamera ? "done" : atSpot ? "now" : ""}"><span>${usingCamera ? "✓" : "2"}</span>${usingCamera ? "Camera is on" : "Allow the camera (or continue without it)"}</li>
+      <li class="${atSpot ? "now" : ""}"><span>3</span>Point at ${esc(l.name)} and tap <b>Scan</b></li>`;
+  }
   function liveHint() {
     if (revealed || scanTimer) return;
     const r = evaluate(), turn = $("#arTurn", v);
+    renderSteps(r);
     turn.hidden = r.kind !== "turn";
     if (r.kind === "turn") turn.style.transform = `translate(-50%,-50%) rotate(${r.diff > 0 ? 0 : 180}deg)`;
     hint.innerHTML = r.ok ? `✅ Ready — tap <b>Scan</b>` : `<b>${r.t}</b><br><span class="small">${r.x}</span>`;
@@ -1137,7 +1207,7 @@ function AR(v, id) {
     if (R) liveHint();
   };
   if (R) startLocation();
-  else hint.innerHTML = `Point your camera at <b>${l.name}</b><br><span class="small">Simulated scan — recognition for this stop comes later</span>`;
+  else { hint.innerHTML = `Point your camera at <b>${l.name}</b><br><span class="small">Simulated scan — recognition for this stop comes later</span>`; renderSteps(null); }
 
   /* ---- controls ---- */
   const controls = () => {
@@ -1183,7 +1253,7 @@ function AR(v, id) {
   }
   function reveal(skipped) {
     revealed = true; stopGeo();
-    $("#arTurn", v).hidden = true;
+    $("#arTurn", v).hidden = true; $("#arSteps", v).innerHTML = "";
     ret.classList.remove("scanning"); ret.classList.add("found");
     later(() => { ret.style.display = "none"; hint.style.display = "none"; $("#arObj", v).classList.add("show"); }, skipped ? 0 : 350);
     showStory(skipped);
@@ -1195,8 +1265,9 @@ function AR(v, id) {
         <h3 style="margin:4px 0 6px">${l.emoji} ${l.name}</h3>
         <p>${l.ar}</p>
         <p class="small" style="margin-top:8px">${l.desc}</p>
+        <p class="small challenge">📸 <b>Photo challenge:</b> take an AR photo with ${l.name} (+5 ★)</p>
         <div class="btn-row" style="margin-top:12px">
-          <button class="btn btn--ghost" id="photo">📸 AR photo</button>
+          <button class="btn btn--ghost" id="photo">📸 Take AR photo</button>
           <button class="btn" id="quest" style="flex:2">${S.quest[id] ? "Quest done ✓ — continue" : `Start mini-quest · ${POINTS.quest} ★`}</button>
         </div>
       </div>`;
@@ -1227,6 +1298,7 @@ function AR(v, id) {
       <div class="ar-sheet" style="text-align:center">
         <div style="font-size:42px">${S.quest[id]?.correct ? "🎉" : "👏"}</div>
         <h3>${S.route.includes(id) ? (wasVisited ? "Already visited" : "Stop completed!") : "Quest completed!"}</h3>
+        ${S.route.includes(id) ? `<div class="stamp stamp--big"><span>${l.emoji}</span><small>Stamp collected</small></div>` : ""}
         <p class="small" style="margin:4px 0 12px">You have <b>${S.points} ★</b>${nx ? ` · next: ${LM[nx].name}` : S.route.length ? " · route complete!" : ""}<br>${storageOK ? "Progress saved ✓" : "⚠️ Progress not saved (storage blocked)"}</p>
         <div class="btn-row">
           <button class="btn btn--ghost" id="toMap">${S.route.length ? "Back to route" : "Back"}</button>
@@ -1517,6 +1589,8 @@ function Summary(v) {
       <div class="stat"><b>${correct}/${Object.keys(S.quest).length}</b><span>Quests correct</span></div>
     </div>
     <div class="pad">
+      <div class="section-title">Your stamp passport · ${done.length}/${S.route.length}</div>
+      <div class="stamps">${S.route.map(id => { const l = LM[id]; return `<div class="stamp ${S.visited[id] ? "" : "stamp--empty"}"><span>${l.emoji}</span><small>${l.name.replace(/ \(.*\)/, "")}</small></div>`; }).join("")}</div>
       <div class="section-title">Badges</div>
       <div class="badges">${BADGES.map(b => `<div class="badge ${S.points >= b.pts ? "" : "locked"}"><span class="e">${b.emoji}</span>${b.name}<div class="muted" style="font-weight:600">${b.pts} ★</div></div>`).join("")}</div>
       ${next ? `<p class="small muted" style="margin-top:8px">${next.pts - S.points} ★ to unlock “${next.name}”. Partner discounts — to be agreed with Finance.</p>` : ""}

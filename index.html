@@ -24,6 +24,7 @@
         <a href="#/guided" data-nav="guided">Guided tours</a>
         <a href="#/quiz" data-nav="quiz">Plan my own route</a>
         <a href="#/map" data-nav="map">My route</a>
+        <a href="#/help" data-nav="help">Help</a>
         <a href="#/contact" data-nav="contact">Contact</a>
       </div>
       <a class="btn btn--sm" href="#/mode">Start Tour</a>
@@ -34,10 +35,16 @@
         <span class="topbar__screen" id="screenTag"></span>
         <span id="screenTitle">Astana AR Tour</span>
       </div>
-      <a class="topbar-link" href="#/contact">Help</a>
       <div class="points-pill" id="pointsPill" title="Points earned on your route">★ <b id="pointsVal">0</b> pts</div>
     </header>
     <main id="view" class="view"></main>
+    <nav class="tabbar" id="tabbar" aria-label="Sections">
+      <a href="#/home" data-nav="home"><span aria-hidden="true">🏠</span>Home</a>
+      <a href="#/guided" data-nav="guided"><span aria-hidden="true">🧑‍🏫</span>Tours</a>
+      <a href="#/quiz" data-nav="quiz"><span aria-hidden="true">🧭</span>Plan route</a>
+      <a href="#/map" data-nav="map"><span aria-hidden="true">🗺️</span>My route</a>
+      <a href="#/help" data-nav="help"><span aria-hidden="true">❓</span>Help</a>
+    </nav>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>
 

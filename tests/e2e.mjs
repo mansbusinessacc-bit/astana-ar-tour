@@ -153,6 +153,31 @@ await step("K", async () => {
   await ev(`localStorage.clear(); S=freshState(); S.settings.testMode=true; save(); startTour({kind:"guided",packageId:"p3",bookingRef:"X"}, tourStopIds(PK.p3));`); await sleep(1300);
   check("Tours: guided route shows Day 1 / Day 2 and all 9 stops", await ev(`return $$(".day-sep").length===2 && S.route.length===9 && $$(".tl-card h3").length>=9`));
 });
+await step("L", async () => {
+  // Pilot (TO-06) fixes
+  await send("Emulation.setDeviceMetricsOverride", { width: 400, height: 860, deviceScaleFactor: 1, mobile: true });
+  await ev(`localStorage.clear(); S=freshState(); S.settings.testMode=true; save();`);
+  await nav("#/home");
+  check("Pilot: mobile bottom menu with 5 labelled sections", await ev(`const tb=$("#tabbar"); return getComputedStyle(tb).display==="flex" && ["Home","Tours","Plan route","My route","Help"].every(x=>tb.textContent.includes(x))`));
+  await ev(`$('#tabbar a[data-nav="guided"]').click()`); await sleep(900);
+  check("Pilot: bottom menu navigates and highlights the section", await ev(`return location.hash==="#/guided" && $('#tabbar a[data-nav="guided"]').classList.contains("is-on")`));
+  await nav("#/help");
+  check("Pilot: Help page with step-by-step guides", await ev(`const t=$("#view").textContent; return $$(".help-steps").length===3 && ["Book a guided tour","Explore on your own","AR scan, step by step"].every(x=>t.includes(x))`));
+  await ev(`startTour({kind:"independent"},["baiterek","akorda","palace"]);`); await sleep(1300);
+  check("Pilot: 'What to do now' steps on the route", await ev(`return !!$("#howto") && $("#howto").textContent.includes("Navigate")`));
+  await ev(`const s=$("#startAt"); s.value="720"; s.onchange();`); await sleep(1300);
+  check("Pilot: flexible start time updates the plan", await ev(`return S.startMin===720 && $(".timeline .tl-time").textContent.startsWith("12:00")`));
+  await ev(`$("#hideHowto").click()`); await sleep(300);
+  check("Pilot: steps can be hidden and stay hidden", await ev(`router(); await new Promise(r=>setTimeout(r,800)); return !$("#howto") && S.settings.hideSteps===true`));
+  await setSim("ok"); await nav("#/ar/baiterek"); await sleep(1500);
+  check("Pilot: AR shows a 3-step checklist with live status", await ev(`const s=$("#arSteps"); return s.querySelectorAll("li").length===3 && s.querySelector("li.done") && s.textContent.includes("scan spot")`));
+  await ev(`$("#scan").click()`); await sleep(2800);
+  check("Pilot: AR photo challenge shown after scan", await ev(`return $("#arBottom").textContent.includes("Photo challenge")`));
+  await ev(`$("#quest").click()`); await sleep(300); await ev(`$('.quiz-opt[data-i="1"]').click()`); await sleep(1800);
+  check("Pilot: stamp collected after the quiz", await ev(`return $("#arBottom").textContent.includes("Stamp collected")`));
+  await nav("#/summary");
+  check("Pilot: stamp passport on the summary", await ev(`return $$(".stamp").length===3 && $$(".stamp:not(.stamp--empty)").length===1`));
+});
 check("No JS exceptions across the run", errors.length === 0, errors.slice(0, 3).join(" | "));
 ws.close(); spawnSync("taskkill", ["/PID", String(edge.pid), "/T", "/F"]);
 process.exit(0);

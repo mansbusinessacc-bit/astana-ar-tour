@@ -1,5 +1,25 @@
 # Astana AR Tour — Release notes
 
+## Build 1.0.0 (final) · 2 Dec 2026 · Rehearsal (TO-05) and pilot (TO-06) fixes
+
+**Rehearsal (TO-05):**
+- **CX: "interface slightly complex".** The simpler website and navigation were already delivered in 0.3.0.
+- **Tour Operations: "one-day plan revised into a 2-day format".** Delivered in 0.4.0.
+
+**Pilot (TO-06):** 10 participants; overall 4.1/5, website navigation 3.9/5, AR 4.0/5; 70% would recommend.
+
+| Pilot issue | Share of participants | Fix in 1.0.0 |
+|---|---|---|
+| Website navigation could be confusing | 40% | A **bottom menu** on phones (Home · Tours · Plan route · My route · Help) highlights the current section. A Help link was added to the top menu on computers. |
+| Some instructions unclear | 30% | A new **Help** page with step-by-step guides for booking, self-guided routes and AR. A **"What to do now"** card on the route (Go → Scan → Play), which can be hidden. |
+| AR interactions need improvement | — | A **3-step checklist** on the camera screen with live status: at the scan spot ✓, camera on ✓, point and tap Scan. |
+| Want more interaction | 30% | A **stamp passport**: one stamp per completed stop, shown after the quiz and on the summary. A **photo challenge** prompt after every AR scan (+5 ★). |
+| More flexible timing | 20% | **Choose the start time** of a self-guided route (08:00–15:00). All times recalculate, and lunch is only suggested between 12:15 and 15:00. |
+
+- New document: [INSTALL_AND_SUPPORT.md](INSTALL_AND_SUPPORT.md) covers installation, startup, support levels, common fixes and bug reporting.
+- Tests: **50/50** automated checks pass on the live site, including 10 new pilot checks.
+- **Not received:** the SP-05 launch decision. Placeholders to replace before public launch are listed in INSTALL_AND_SUPPORT.md §3.
+
 ## Build 0.4.0-pilot · 1 Dec 2026 · New 2-day guided packages (Tour Operations)
 
 - There are three themed guided tours, each **2 days · 1 night**: *Symbols of the Capital*, *History and Culture*, *From Akmola to Astana*.

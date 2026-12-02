@@ -1,5 +1,5 @@
 /* Build info — shown on the home screen so pilot testers can report the exact build */
-const APP_VERSION = "0.4.0-pilot";
+const APP_VERSION = "1.0.0";
 /* AR scene texts stay "draft" until SP-03 content approval is received */
 const CONTENT = { arScenesApproved: false };
 
