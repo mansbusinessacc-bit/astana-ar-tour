@@ -18,7 +18,7 @@ Nothing needs to be installed. It is a website that works on any modern phone or
 - To update, edit the files and run `git push`. The site updates in about 1 minute.
 - Content lives in `js/data.js`: tours, hotels, sights, lunch venues, guide, contacts, reviews.
 - To run locally: in this folder run `python -m http.server 8000`, then open http://localhost:8000.
-- To check a release: start the local server on port 8768, then run `node tests/e2e.mjs <temp folder>` (needs Microsoft Edge). Expected result: **50/50 PASS**. To test the live site, add `BASE=https://mansbusinessacc-bit.github.io/astana-ar-tour/index.html` before the command.
+- To check a release: start the local server on port 8768, then run `node tests/e2e.mjs <temp folder>` (needs Microsoft Edge). Expected result: **61/61 PASS**. To test the live site, add `BASE=https://mansbusinessacc-bit.github.io/astana-ar-tour/index.html` before the command.
 
 ## 2. Startup (first use)
 
@@ -54,7 +54,7 @@ Requirements: a phone with a rear camera and GPS, mobile data, battery ≥ 80% o
 ### Reporting a bug (for IT)
 Send:
 - a screenshot;
-- the build number (bottom of the home page, "Build 1.0.0");
+- the build number (bottom of the home page, "Build 2.0.0");
 - the phone and browser;
 - what you tapped.
 

@@ -1,5 +1,36 @@
 # Astana AR Tour — Release notes
 
+## Build 2.0.0 · 2 Dec 2026 · Figma design + IT corrections list
+
+The interface was rebuilt to match the Figma file **"AR Astana tour"** (10 frames, 1440×900):
+- **Fonts:** Playfair Display for headings and Inter for text.
+- **Colours:** navy #2b2d42 on #faf7ff, with mint, lavender and peach accents.
+- **Layout:** "SCREEN 0X •" tags, design photos, and a header whose links change per screen as in the frames.
+- **Phones:** the layout adapts, with a bottom menu.
+
+| IT correction | Status in 2.0.0 |
+|---|---|
+| Unified session state (mode, travellers, itinerary, visits, AR chapters, time, budget) across screens 02–10; no hardcoded guided price in self-guided | **Done.** Screen 10 budget is calculated from the real session: mode, group size, LRT rides × 200 ₸, tickets, lunch, hotel. "Guided Group Rate" shows "Not applicable" for self-guided. |
+| Guided tour flow: guide profile, fixed itinerary, group size selector 1–8, group rate (SP-08) | **Done** except the rate: one guide profile, fixed day-by-day routes and a group size selector 1–8 linked to the booking. **Group rate: SP-08 not received**, so the price shows "On request". |
+| Interactive map SDK with pins, route polylines, live distance/ETA, links to 360° (07) and AR (08) | **Done.** Uses Leaflet + OpenStreetMap; pins link to 360° and the AR camera. Mapbox, Google Maps or 2GIS would need an API key and account. |
+| Header responsiveness and button states | **Done.** The header adapts to every width, with a bottom menu on phones. Buttons have hover, active, focus, loading, disabled and error states. |
+| Hybrid GPS + CV landmark recognition | **Partly done.** GPS geofence + compass work at Baiterek, Khan Shatyr, Hazrat Sultan and the Main Mosque. **CV (image recognition) is not built**: it needs a trained model or service. A feature flag is ready (`FEATURES.cvRecognition`). |
+| Fallback and manual override (Switch Landmark) | **Done.** Retry, Skip scan and **Switch Landmark** (pick the current stop) appear on every AR state. |
+| 360° panoramas with hotspots; light AR assets | **Partly done.** Drag-to-rotate panorama with fact hotspots, using the design photos. **Real 360° photos are needed** from the content team. Images are compressed to 90–190 KB. AR story chapters are named, e.g. "Chapter 02: The Golden Sphere & 1997 Skyline Shift". |
+| Landmark & route data in a CMS/database, EN / RU / KK | **Not done.** Needs a backend. Data is structured in `js/data.js`, ready to move to an API. |
+| Dynamic itinerary and PDF export | **Done.** Distance, duration and budget come from the questionnaire. **Download Route PDF** works in the browser (jsPDF). |
+| Telemetry and pilot scope (SP-02, SP-04) | **Partly done.** These events are recorded: mode selected, questionnaire completed, route generated, AR unlocked, landmark visited, quiz answered, PDF downloaded, booking. They are stored on the device and the count is visible in tester mode. **Analytics endpoint and SP-02/SP-04 not received.** Feature flags are in `FEATURES`. |
+
+The questionnaire now matches the design:
+- time window;
+- three interests;
+- walk / LRT 200 ₸ / taxi;
+- group size and optional hotel.
+
+Recommendations show a "% match • Stop 0X" label on each landmark.
+
+Tests: **61/61** automated checks pass, including 11 new design / IT checks.
+
 ## Build 1.0.0 (final) · 2 Dec 2026 · Rehearsal (TO-05) and pilot (TO-06) fixes
 
 **Rehearsal (TO-05):**

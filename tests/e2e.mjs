@@ -42,7 +42,7 @@ await step("A", async () => {
   check("Recognition: ready hint at scan spot", (await ev(`return $("#hint").textContent`)).includes("Ready"));
   await ev(`$("#scan").click()`); await sleep(2800);
   check("Recognition: Baiterek recognised → AR scene", await ev(`return $("#arObj").classList.contains("show")`));
-  check("Live (fake) camera started", (await ev(`return $("#arMode").textContent`)) === "Live camera");
+  check("Live (fake) camera started", (await ev(`return $("#arMode").textContent`)).startsWith("Live camera"));
   await shot("A_recognised");
   await ev(`$("#quest").click()`); await sleep(300); await ev(`$('.quiz-opt[data-i="1"]').click()`); await sleep(1800);
   check("Quest answered, points saved", await ev(`const s=JSON.parse(localStorage.getItem(STORE_KEY)); return s.points>=10 && s.quest.baiterek.correct`));
@@ -132,12 +132,12 @@ await step("J", async () => {
   check("CX: comparison table with price, duration, included/not included", await ev(`const tb=$("table.compare"); return !!tb && tb.querySelectorAll("thead th").length===4 && ["Price","Duration","Included","Not included"].every(x=>tb.textContent.includes(x))`));
   await nav("#/guided/p3");
   check("CX: tour page has overview, itinerary, included, meeting point, booking form", await ev(`const t=$("#view").textContent; return ["Overview","What you'll do","Itinerary","What's included","Meeting point","Book this tour"].every(x=>t.includes(x)) && !!$("#bookForm")`));
-  check("CX: only one guide across the site", await ev(`const names=new Set(PACKAGES.map(p=>p.guide.name)); return names.size===1 && $("#view").textContent.includes(GUIDE.name) && $("#view").textContent.includes("Experience")`));
+  check("CX: only one guide across the site", await ev(`const names=new Set(PACKAGES.map(p=>p.guide.name)); return names.size===1 && $("#view").textContent.includes(GUIDE.name) && $("#view").textContent.includes("Lead cultural guide")`));
   await nav("#/contact");
   check("CX: contact page with phone, WhatsApp, email, hours, FAQ", await ev(`const t=$("#view").textContent; return ["Phone","WhatsApp","Email","Support hours","Frequently asked questions"].every(x=>t.includes(x))`));
   await ev(`startTour({kind:"independent"},["baiterek","akorda"]);`); await sleep(1200);
-  check("CX: icons have text labels (Back, My location, AR scan, pts)", await ev(`return $("#backBtn").textContent.includes("Back") && $("#locate").textContent.includes("My location") && $("[data-ar]").textContent.includes("AR scan") && $("#pointsPill").textContent.includes("pts")`));
-  check("CX: no internal 'Screen N' labels visible", await ev(`return getComputedStyle($("#screenTag")).display==="none"`));
+  check("CX: icons have text labels (My location, AR scan, pts, 360°)", await ev(`return $("#locate").textContent.includes("My location") && $("[data-ar]").textContent.includes("AR scan") && $("#pointsPill").textContent.includes("pts") && $("#routeRoot").textContent.includes("360° Panorama")`));
+  check("Figma: design header navigation with active section", await ev(`return !!$("#navLinks a.is-on") && $("#navLinks a.is-on").textContent==="Interactive map"`));
 });
 await step("K", async () => {
   // 2-day packages from Tour Operations
@@ -162,7 +162,7 @@ await step("L", async () => {
   await ev(`$('#tabbar a[data-nav="guided"]').click()`); await sleep(900);
   check("Pilot: bottom menu navigates and highlights the section", await ev(`return location.hash==="#/guided" && $('#tabbar a[data-nav="guided"]').classList.contains("is-on")`));
   await nav("#/help");
-  check("Pilot: Help page with step-by-step guides", await ev(`const t=$("#view").textContent; return $$(".help-steps").length===3 && ["Book a guided tour","Explore on your own","AR scan, step by step"].every(x=>t.includes(x))`));
+  check("Pilot: Help page with step-by-step guides", await ev(`const t=$("#view").textContent; return $$(".help-steps").length===3 && ["Book a guided tour","Explore on your own","AR camera"].every(x=>t.includes(x))`));
   await ev(`startTour({kind:"independent"},["baiterek","akorda","palace"]);`); await sleep(1300);
   check("Pilot: 'What to do now' steps on the route", await ev(`return !!$("#howto") && $("#howto").textContent.includes("Navigate")`));
   await ev(`const s=$("#startAt"); s.value="720"; s.onchange();`); await sleep(1300);
@@ -177,6 +177,37 @@ await step("L", async () => {
   check("Pilot: stamp collected after the quiz", await ev(`return $("#arBottom").textContent.includes("Stamp collected")`));
   await nav("#/summary");
   check("Pilot: stamp passport on the summary", await ev(`return $$(".stamp").length===3 && $$(".stamp:not(.stamp--empty)").length===1`));
+});
+await step("M", async () => {
+  // Figma design + IT corrections list ("для айти")
+  await send("Emulation.setDeviceMetricsOverride", { width: 1366, height: 860, deviceScaleFactor: 1, mobile: false });
+  await ev(`localStorage.clear(); S=freshState(); S.settings.testMode=true; save();`);
+  const tags = {};
+  for (const [h, n] of [["#/home","01"],["#/mode","02"],["#/quiz","03"],["#/recs","04"],["#/select","05"],["#/guided/p1","09"]]) { await nav(h); tags[n] = await ev(`return $("#view").textContent.includes("Screen ${n}")`); }
+  check("Figma: screen tags on screens 01-05 and 09", Object.values(tags).every(Boolean), JSON.stringify(tags));
+  await nav("#/home");
+  check("Figma: hero with photo, quote and Start Tour", await ev(`return getComputedStyle($(".hero")).backgroundImage.includes("hero-baiterek") && $("#view").textContent.includes("Where Steppe Heritage Meets Augmented Future") && !!$("#startTour")`));
+  await nav("#/quiz");
+  await ev(`$$('[data-key="group"] .chip-opt')[1].click(); $$('[data-key="hotel"] .chip-opt')[2].click(); $("#gen").click();`); await sleep(1000);
+  check("IT: questionnaire stores group size and hotel, then recommendations with match %", await ev(`return S.answers.group===6 && S.answers.hotel==="h4" && location.hash==="#/recs" && /[0-9]+% match/i.test($("#view").textContent)`));
+  await ev(`$("#custom").click()`); await sleep(900);
+  check("Figma: selection shows trip summary with LRT cost", await ev(`return $("#view").textContent.includes("Estimated Trip Summary") && $$("[data-add]").length>0`));
+  await ev(`$("#build").click()`); await sleep(1500);
+  await nav("#/summary");
+  check("IT: summary budget reflects the self-guided session (no hardcoded guided price)", await ev(`const t=$("#view").textContent; return t.includes("Trip Logistics & Budget Summary") && t.includes("Self-Guided AR") && t.includes("6 guests") && t.includes("Altyn Eco Park") && t.includes("Not applicable")`));
+  await ev(`$("#pdf").click()`); await sleep(5000);
+  check("IT: Download Route PDF works (jsPDF) and is tracked", await ev(`return S.events.some(e=>e.event==="pdf_downloaded")`));
+  check("IT: telemetry events recorded (questionnaire, route)", await ev(`const ev=S.events.map(e=>e.event); return ev.includes("questionnaire_completed") && ev.includes("route_generated")`));
+  const firstStop = await ev(`return S.route[0]`);
+  await setSim("far"); await nav(`#/ar/${firstStop}`); await sleep(1200);
+  await ev(`$("[data-switch]").click()`); await sleep(400);
+  check("IT: Switch Landmark manual override lists route stops", await ev(`return !!$(".modal") && $$(".modal [data-pick]").length===S.route.length`));
+  await ev(`$$(".modal [data-pick]")[1].click()`); await sleep(900);
+  check("IT: Switch Landmark opens the chosen stop", await ev(`return location.hash===("#/ar/"+S.route[1]) && !$(".modal")`));
+  await nav("#/guided/p2");
+  check("IT: guided group size selector 1-8 synced with booking", await ev(`const g=$("#groupSize"); g.value="7"; g.onchange({target:g}); return g.options.length===8 && $("#people").value==="7"`));
+  await nav("#/place/baiterek");
+  check("Figma: 360° panorama with draggable view and hotspots", await ev(`return !!$("#pano") && $$(".hotspot").length>=2 && $("#view").textContent.includes("Launch Live AR Camera")`));
 });
 check("No JS exceptions across the run", errors.length === 0, errors.slice(0, 3).join(" | "));
 ws.close(); spawnSync("taskkill", ["/PID", String(edge.pid), "/T", "/F"]);

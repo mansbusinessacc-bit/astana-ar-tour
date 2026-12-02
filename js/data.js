@@ -1,5 +1,5 @@
 /* Build info — shown on the home screen so pilot testers can report the exact build */
-const APP_VERSION = "1.0.0";
+const APP_VERSION = "2.0.0";
 /* AR scene texts stay "draft" until SP-03 content approval is received */
 const CONTENT = { arScenesApproved: false };
 
@@ -16,26 +16,29 @@ const CATEGORIES = {
   Architecture: { label: "Architecture & photo",  color: "#be185d" },
   Family:       { label: "Family",                color: "#16a34a" },
   All:          { label: "Must-see",              color: "#4338ca" },
+  Parks:        { label: "Parks & waterfront",    color: "#1f8a6a" },
 };
 
 const LANDMARKS = [
   {
-    id: "baiterek", n: 1, name: "Baiterek Tower", emoji: "🌳",
+    id: "baiterek", n: 1, name: "Baiterek Tower", emoji: "🌳", photo: "img/baiterek.jpg", pano: "img/hero-baiterek.jpg", ticket: 2500,
+    blurb: "The 97-meter golden monument symbolizing 1997—Astana's capital inauguration—inspired by the Kazakh legend of the Samruk bird.",
+    arTitle: "The Golden Sphere & 1997 Skyline Shift", monoTitle: "Symbol of Kazakhstan's Capital",
     address: "Nurzhol Boulevard 14", cats: ["All", "Cultural", "Youth", "Architecture"],
-    lat: 51.12825, lng: 71.43053, visitMin: 50, zone: "z1",
+    lat: 51.12825, lng: 71.43053, visitMin: 60, zone: "z1",
     recog: { scan: { lat: 51.12835, lng: 71.42790 }, radius: 150, headingTol: 35, spot: "Nurzhol Boulevard, ~180 m west of the tower, facing east" },
-    hours: "Daily ~10:00–21:00 (verify)",
-    desc: "The symbol of the capital, based on the legend of the magic bird Samruk that laid a golden egg in the branches of the tree of life.",
+    hours: "Open 10:00–21:00",
+    desc: "Unveiled to commemorate 1997—the year Astana became the capital of Kazakhstan—Baiterek translates the ancient Kazakh myth of the sacred Tree of Life and the golden egg laid by the mythical bird Samruk into steel and gold-tinted glass.",
     facts: [
       "The viewing level is at 97 m — a reference to 1997, when the capital moved to Astana.",
       "From the deck you can see the whole central axis, from Khan Shatyr to Ak Orda.",
     ],
-    ar: "A golden egg appears above the tower and the bird Samruk circles around it.",
+    ar: "Look up at the 22-meter chameleonic glass sphere: its hue shifts with sunlight across the Ishim River. In AR the bird Samruk circles the golden egg.",
     quest: { q: "Why is the viewing deck placed at 97 metres?", options: ["It is the tower's maximum height", "It marks 1997, the year the capital moved", "It is a building safety rule"], a: 1 },
   },
   {
-    id: "nurzhol", n: 2, name: "Nurzhol Boulevard & Singing Fountains", emoji: "⛲",
-    address: "Nurzhol Boulevard, between Baiterek and Khan Shatyr", cats: ["Youth", "Cultural", "Architecture"],
+    id: "nurzhol", n: 2, name: "Nurzhol Boulevard & Singing Fountains", emoji: "⛲", ticket: 0,
+    address: "Nurzhol Boulevard, between Baiterek and Khan Shatyr", cats: ["Youth", "Cultural", "Architecture", "Parks"],
     lat: 51.12640, lng: 71.42150, visitMin: 40, zone: "z1",
     hours: "Open 24/7 · fountains run in the warm season",
     desc: "A walk past very different buildings: government towers, residential blocks, glass and golden roofs. Each building tells something about the new capital.",
@@ -47,9 +50,11 @@ const LANDMARKS = [
     quest: { q: "Find the detail: which two landmarks close the boulevard at its ends?", options: ["Khan Shatyr and Ak Orda", "EXPO and Astana Arena", "Opera and Central Park"], a: 0 },
   },
   {
-    id: "khanshatyr", n: 3, name: "Khan Shatyr", emoji: "⛺",
+    id: "khanshatyr", n: 3, name: "Khan Shatyr", emoji: "⛺", photo: "img/khan-shatyr.jpg", ticket: 0,
+    blurb: "Norman Foster's 150m translucent tensile marquee. Features indoor tropical sky beach, retail atrium, and panoramic views.",
+    arTitle: "The Khan's Tent of Light", monoTitle: "A Tent for a Nomadic Capital",
     address: "Turan Ave 37", cats: ["Youth", "Cultural", "Architecture", "All"],
-    lat: 51.13240, lng: 71.40360, visitMin: 25, zone: "z1",
+    lat: 51.13240, lng: 71.40360, visitMin: 45, zone: "z1",
     recog: { scan: { lat: 51.13190, lng: 71.40720 }, radius: 150, headingTol: 35, spot: "Square in front of the main (east) entrance" },
     hours: "Daily 10:00–22:00 (verify)",
     desc: "A transparent tent-shaped centre designed by Norman Foster and opened in 2010. It keeps a mild climate inside a city with very cold winters and hot summers.",
@@ -61,8 +66,8 @@ const LANDMARKS = [
     quest: { q: "Which architect designed Khan Shatyr?", options: ["Zaha Hadid", "Norman Foster", "Frank Gehry"], a: 1 },
   },
   {
-    id: "loverspark", n: 4, name: "Lovers' Park", emoji: "💞",
-    address: "Across the road from Khan Shatyr, start of Nurzhol Boulevard", cats: ["Youth", "Cultural"],
+    id: "loverspark", n: 4, name: "Lovers' Park", emoji: "💞", ticket: 0,
+    address: "Across the road from Khan Shatyr, start of Nurzhol Boulevard", cats: ["Youth", "Cultural", "Parks"],
     lat: 51.13000, lng: 71.40980, visitMin: 20, zone: "z1",
     hours: "Open 24/7",
     desc: "A green space on the capital's main axis. Here the story of how the city grew from 1997 is told — and how its master plan was drawn on an open steppe.",
@@ -71,7 +76,7 @@ const LANDMARKS = [
     quest: { q: "From which city did the capital move in 1997?", options: ["Shymkent", "Karaganda", "Almaty"], a: 2 },
   },
   {
-    id: "akorda", n: 5, name: "Ak Orda (exterior view)", emoji: "🏛️",
+    id: "akorda", n: 5, name: "Ak Orda (exterior view)", emoji: "🏛️", ticket: 0,
     address: "Bend of the Yesil River, east end of Nurzhol Boulevard", cats: ["Historical", "Architecture"],
     lat: 51.12575, lng: 71.44660, visitMin: 20, zone: "z1", viewOnly: true,
     hours: "Exterior view only",
@@ -81,7 +86,7 @@ const LANDMARKS = [
     quest: { q: "What is shown on the flag of Kazakhstan?", options: ["A golden sun and a steppe eagle", "A star and a crescent", "A horse and a mountain"], a: 0 },
   },
   {
-    id: "palace", n: 6, name: "Palace of Peace and Reconciliation", emoji: "🔺",
+    id: "palace", n: 6, name: "Palace of Peace and Reconciliation", emoji: "🔺", ticket: 0,
     address: "Tauelsizdik Ave 57", cats: ["Cultural", "Historical", "Architecture"],
     lat: 51.12290, lng: 71.46370, visitMin: 25, zone: "z2",
     hours: "Exterior view (interior hours: verify)",
@@ -91,9 +96,12 @@ const LANDMARKS = [
     quest: { q: "What event was the pyramid built to host?", options: ["The Winter Asian Games", "The Congress of Leaders of World and Traditional Religions", "EXPO 2017"], a: 1 },
   },
   {
-    id: "hazratsultan", n: 7, name: "Hazrat Sultan Mosque (exterior)", emoji: "🕌",
+    id: "hazratsultan", n: 7, name: "Hazrat Sultan Mosque", emoji: "🕌", photo: "img/hazrat-sultan.jpg", ticket: 0,
+    blurb: "One of Central Asia's largest mosques, uniting classic Islamic domes, white marble colonnades, and traditional Kazakh ornament.",
+    arTitle: "Domes, Marble & Steppe Ornament", monoTitle: "Faith and Ornament",
     address: "Tauelsizdik Ave 48", cats: ["Cultural", "Historical", "Architecture"],
-    lat: 51.12550, lng: 71.47220, visitMin: 15, zone: "z2", viewOnly: true,
+    lat: 51.12550, lng: 71.47220, visitMin: 55, zone: "z2", viewOnly: true,
+    recog: { scan: { lat: 51.12550, lng: 71.47000 }, radius: 150, headingTol: 35, spot: "Plaza on the west side, facing the main entrance (exterior only)" },
     hours: "Exterior only · avoid prayer times (esp. Friday midday)",
     desc: "One of the largest mosques in Central Asia. A story about how Islam sits alongside older steppe traditions in Kazakh culture.",
     facts: ["Dress code nearby: shoulders and knees covered.", "Photograph only from permitted areas; no photos of worshippers."],
@@ -111,7 +119,7 @@ const LANDMARKS = [
     quest: { q: "Which Saka-era find became a national symbol?", options: ["The Golden Man", "The Silver Horse", "The Bronze Eagle"], a: 0 },
   },
   {
-    id: "mangilikel", n: 9, name: "Mangilik El Arch and Monument", emoji: "🏟️",
+    id: "mangilikel", n: 9, name: "Mangilik El Arch and Monument", emoji: "🏟️", ticket: 0,
     address: "Mangilik El Ave × Ulytau Alley, near the Botanical Garden", cats: ["Historical", "Cultural", "Architecture"],
     lat: 51.09620, lng: 71.42050, visitMin: 25, zone: "z3",
     hours: "Open 24/7",
@@ -141,8 +149,8 @@ const LANDMARKS = [
     quest: { q: "What is performed at Astana Opera?", options: ["Only concerts", "Opera and ballet", "Cinema premieres"], a: 1 },
   },
   {
-    id: "prespark", n: 12, name: "Presidential Park & embankment", emoji: "🌿",
-    address: "Next to Ak Orda, Yesil embankment", cats: ["Youth", "Cultural", "Family"],
+    id: "prespark", n: 12, name: "Presidential Park & embankment", emoji: "🌿", ticket: 0,
+    address: "Next to Ak Orda, Yesil embankment", cats: ["Youth", "Cultural", "Family", "Parks"],
     lat: 51.12280, lng: 71.45500, visitMin: 40, zone: "z2",
     hours: "Open 24/7 · public toilets near the observation deck",
     desc: "A green walk along the water, with a view of Ak Orda. A calm end of the day.",
@@ -151,7 +159,7 @@ const LANDMARKS = [
     quest: { q: "Which river does the park run along?", options: ["Ural", "Irtysh", "Yesil (Ishim)"], a: 2 },
   },
   {
-    id: "arena", n: 13, name: "Astana Arena (exterior)", emoji: "⚽",
+    id: "arena", n: 13, name: "Astana Arena (exterior)", emoji: "⚽", ticket: 0,
     address: "Kabanbay Batyr Ave 11/4 · LRT line", cats: ["Youth", "Architecture"],
     lat: 51.10830, lng: 71.40260, visitMin: 20, zone: "z3", viewOnly: true,
     hours: "Exterior view only",
@@ -181,7 +189,7 @@ const LANDMARKS = [
     quest: { q: "What travelled along the Silk Road?", options: ["Only gold", "Silk, spices, tea and ideas", "Oil and gas"], a: 1 },
   },
   {
-    id: "nu", n: 16, name: "Nazarbayev University (view only)", emoji: "🎓",
+    id: "nu", n: 16, name: "Nazarbayev University (view only)", emoji: "🎓", ticket: 0,
     address: "Kabanbay Batyr Ave 53, opposite Mega Silk Way", cats: ["Youth", "Cultural"],
     lat: 51.09030, lng: 71.39800, visitMin: 15, zone: "z3", viewOnly: true,
     hours: "View from outside only",
@@ -191,7 +199,7 @@ const LANDMARKS = [
     quest: { q: "In which language are most courses taught?", options: ["English", "French", "German"], a: 0 },
   },
   {
-    id: "expo", n: 17, name: "EXPO park and territory", emoji: "⚡",
+    id: "expo", n: 17, name: "EXPO park and territory", emoji: "⚡", ticket: 0,
     address: "EXPO grounds", cats: ["Youth", "Cultural", "Architecture"],
     lat: 51.08780, lng: 71.41300, visitMin: 30, zone: "z3",
     hours: "Open 24/7",
@@ -201,7 +209,7 @@ const LANDMARKS = [
     quest: { q: "What was the theme of EXPO 2017?", options: ["Future Energy", "Smart Cities", "Space Travel"], a: 0 },
   },
   {
-    id: "nuralem", n: 33, name: "Nur-Alem — Museum of the Future", emoji: "🔮",
+    id: "nuralem", n: 33, name: "Nur-Alem — Museum of the Future", emoji: "🔮", ticket: 2500,
     address: "EXPO grounds, central sphere", cats: ["Youth", "Cultural", "Architecture"],
     lat: 51.08960, lng: 71.41580, visitMin: 55, zone: "z3", indoor: true,
     hours: "Daily 10:00–20:00 (verify)",
@@ -221,8 +229,8 @@ const LANDMARKS = [
     quest: { q: "What appears on stage at Astana Ballet besides classics?", options: ["Kazakh themes and music", "Only foreign plays", "Circus acts"], a: 0 },
   },
   {
-    id: "botanical", n: 19, name: "Botanical Garden", emoji: "🌸",
-    address: "Near Astana Arena and the Mangilik El Arch", cats: ["Cultural", "Family"],
+    id: "botanical", n: 19, name: "Botanical Garden", emoji: "🌸", ticket: 932,
+    address: "Near Astana Arena and the Mangilik El Arch", cats: ["Cultural", "Family", "Parks"],
     lat: 51.10350, lng: 71.41550, visitMin: 35, zone: "z3",
     hours: "Daily (verify season hours)",
     desc: "A green stop that shows the plants of the steppe and beyond — a calm break after the city.",
@@ -231,7 +239,7 @@ const LANDMARKS = [
     quest: { q: "Which wild flower is famous in the Kazakh steppe?", options: ["Tulip", "Orchid", "Lotus"], a: 0 },
   },
   {
-    id: "houseministers", n: 20, name: "House of Ministers (exterior)", emoji: "🏢",
+    id: "houseministers", n: 20, name: "House of Ministers (exterior)", emoji: "🏢", ticket: 0,
     address: "Mangilik El Ave 8 (Syganak side)", cats: ["Historical", "Architecture"],
     lat: 51.12710, lng: 71.43920, visitMin: 20, zone: "z1", viewOnly: true,
     hours: "Exterior only",
@@ -321,8 +329,8 @@ const LANDMARKS = [
     quest: { q: "Ailand is mainly designed for…", options: ["Families with children", "Business meetings", "Sports teams"], a: 0 },
   },
   {
-    id: "centralpark", n: 29, name: "Central Park", emoji: "🌳",
-    address: "Turan Ave 4/2", cats: ["Family", "Youth"],
+    id: "centralpark", n: 29, name: "Central Park", emoji: "🌳", ticket: 0,
+    address: "Turan Ave 4/2", cats: ["Family", "Youth", "Parks"],
     lat: 51.14400, lng: 71.41100, visitMin: 30, zone: null,
     hours: "Open 24/7",
     desc: "A large city park on the Yesil river with paths and attractions.",
@@ -331,7 +339,7 @@ const LANDMARKS = [
     quest: { q: "Which river flows past Central Park?", options: ["Yesil", "Syr Darya", "Ili"], a: 0 },
   },
   {
-    id: "centralmosque", n: 30, name: "Main Mosque (Astana Grand Mosque)", emoji: "🕌",
+    id: "centralmosque", n: 30, name: "Main Mosque (Astana Grand Mosque)", emoji: "🕌", ticket: 0,
     address: "Mangilik El Ave 65", cats: ["Historical", "Cultural", "Architecture"],
     lat: 51.08300, lng: 71.44900, visitMin: 25, zone: null, lesserKnown: true,
     recog: { scan: { lat: 51.08450, lng: 71.44900 }, radius: 150, headingTol: 35, spot: "Main square in front of the entrance (exterior only)" },
@@ -365,7 +373,7 @@ const LANDMARKS = [
 
 LANDMARKS.push(
   {
-    id: "kubrin", n: 34, name: "Merchant Kubrin's House", emoji: "🏚️",
+    id: "kubrin", n: 34, name: "Merchant Kubrin's House", emoji: "🏚️", ticket: 0,
     address: "Old Akmola, right bank (verify)", cats: ["Historical", "Architecture"],
     lat: 51.17450, lng: 71.41850, visitMin: 20, zone: "z4", viewOnly: true, lesserKnown: true,
     hours: "Exterior · photo stop",
@@ -375,7 +383,7 @@ LANDMARKS.push(
     quest: { q: "What is in the Kubrin house today?", options: ["A children's art school", "A bank", "A hotel"], a: 0 },
   },
   {
-    id: "oldsquare", n: 35, name: "City Square (Old Square)", emoji: "🏛️",
+    id: "oldsquare", n: 35, name: "City Square (Old Square)", emoji: "🏛️", ticket: 0,
     address: "In front of the city Akimat, right bank (verify)", cats: ["Historical"],
     lat: 51.16900, lng: 71.42450, visitMin: 30, zone: "z4", lesserKnown: true,
     hours: "Open 24/7",
@@ -385,7 +393,7 @@ LANDMARKS.push(
     quest: { q: "Who founded the town in 1830?", options: ["Siberian Cossacks", "Silk Road merchants", "Soviet engineers"], a: 0 },
   },
   {
-    id: "kenesary", n: 36, name: "Monument to Khan Kenesary", emoji: "🐎",
+    id: "kenesary", n: 36, name: "Monument to Khan Kenesary", emoji: "🐎", ticket: 0,
     address: "Right bank of the Yesil (verify)", cats: ["Historical", "Cultural"],
     lat: 51.16400, lng: 71.42700, visitMin: 20, zone: "z4",
     hours: "Open 24/7",
@@ -395,8 +403,8 @@ LANDMARKS.push(
     quest: { q: "Kenesary Kasymuly is known as…", options: ["The last khan of the Kazakhs", "The first cosmonaut", "The city's architect"], a: 0 },
   },
   {
-    id: "atyrau", n: 37, name: "Atyrau pedestrian bridge", emoji: "🌉",
-    address: "Across the Yesil river (verify)", cats: ["Youth", "Architecture"],
+    id: "atyrau", n: 37, name: "Atyrau pedestrian bridge", emoji: "🌉", ticket: 0,
+    address: "Across the Yesil river (verify)", cats: ["Youth", "Architecture", "Parks"],
     lat: 51.15050, lng: 71.43000, visitMin: 25, zone: null,
     hours: "Open 24/7",
     desc: "A pedestrian bridge across the Yesil — the walk from the old right bank towards the new city.",
@@ -583,10 +591,10 @@ const POINTS = { quest: 10, questTry: 3, lrt: 20, lesserKnown: 15, finish: 50 };
 
 /* One guide for all tours (project requirement). Profile text must be confirmed by Tour Operations / HR. */
 const GUIDE = {
-  name: "Madina Tulegenova", initials: "MT", color: "#3b1fd4",
-  role: "Lead city guide",
-  experience: "6 years guiding walking tours in Astana",
-  background: "Historian by training. Specialises in the story of the new capital, Kazakh traditions and modern architecture.",
+  name: "Madiyar Khassanov", initials: "MK", color: "#2b2d42", photo: "img/guide.jpg",
+  role: "Lead cultural guide",
+  experience: "7+ years guiding diplomatic and international guests across Astana's Left Bank",
+  background: "Certified historian & architectural storyteller.",
   languages: ["English", "Russian", "Kazakh"],
 };
 
@@ -638,3 +646,12 @@ const REVIEWS = [
   { name: "Example review", tour: "From Akmola to Astana", stars: 5, text: "We finally saw the old part of the city. The minibus and lunch were included, so we didn't have to think about anything.", sample: true },
   { name: "Example review", tour: "Self-guided route", stars: 4, text: "The map and AR quizzes kept our kids busy. Would love more indoor stops for winter days.", sample: true },
 ];
+
+/* Costs used for the trip budget (Figma rate card) */
+const COSTS = { lrtFare: 200, lunchPerPerson: 3500 };
+/* Questionnaire interests (Figma Screen 03) → landmark categories */
+const INTERESTS = {
+  arch:     { label: "Futuristic Architecture",       cats: ["Architecture", "Youth", "All"] },
+  heritage: { label: "Spiritual & Cultural Heritage", cats: ["Historical", "Cultural"] },
+  parks:    { label: "Botanical Parks & Waterfront",  cats: ["Parks", "Family"] },
+};
